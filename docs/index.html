@@ -1,4 +1,8 @@
-<title>LAMP crRNA Designer</title>
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAMPCRISPR · LAMP crRNA Designer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <style>
@@ -576,28 +580,37 @@ details.cat > ul { margin: 0 0 8px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 
+<link rel="stylesheet" href="workspace.css">
 <script src="engine.js"></script>
 
 <div class="shell">
   <header class="top">
     <div>
       <div class="brand">
-        <h1>LAMP crRNA Designer</h1>
+        <svg class="logo" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <path d="M4 26C4 9 28 23 28 6M6 4C23 4 9 28 26 28M6 19l7 7M19 6l7 7M11 16l5 5M16 11l5 5"/>
+        </svg>
+        <h1>LAMP<span>CRISPR</span></h1>
         <span class="ver" id="ver">engine 0.1.0</span>
       </div>
-      <p class="tagline">Ontwerpt LAMP-primersets (F3, FIP, BIP, B3, LF, LB) en zoekt daarbinnen een crRNA-plek met de opgegeven PAM. Standaard komt het crRNA in de core tussen F1c en B1c, zodat LF en LB beide bruikbaar blijven.</p>
     </div>
     <div class="btnrow">
-      <button type="button" class="mini" id="btn-demo">Voorbeeld laden</button>
-      <button type="button" class="mini" id="btn-reset">Instellingen terug naar standaard</button>
+      <button id="docs">Documentatie</button>
+      <select id="theme" aria-label="Thema">
+        <option value="auto">Systeem</option><option value="light">Licht</option><option value="dark">Donker</option>
+      </select>
     </div>
   </header>
 
+  <dialog id="manual" aria-label="Documentatie">
+    <form method="dialog"><h2>Documentatie</h2><button>Sluiten</button></form>
+  </dialog>
   <div class="cols">
     <!-- ================= invoer ================= -->
     <form class="panel side" id="form" autocomplete="off">
       <div class="pad">
-        <div class="group">
+        <div class="setup"><h2>Instellingen</h2><button type="button" id="btn-demo">Voorbeeld laden</button></div>
+        <div class="group target">
         <div class="eyebrow">Target</div>
         <label for="seq">Sequentie (FASTA of platte DNA-tekst)</label>
         <textarea id="seq" spellcheck="false" placeholder="&gt;mijn_target&#10;ACGTACGT..."></textarea>
@@ -619,7 +632,7 @@ details.cat > ul { margin: 0 0 8px; }
         <div class="group">
         <div class="eyebrow">Reactie</div>
         <div class="row">
-          <div style="max-width:150px">
+          <div style="max-width:190px">
             <label for="reactemp">LAMP-temperatuur (&deg;C)<button type="button" class="infobtn" data-info="uitleg-temp" aria-expanded="false" aria-controls="uitleg-temp" title="uitleg">i</button></label>
             <input type="number" id="reactemp" value="65" min="45" max="75" step="1">
           </div>
@@ -701,7 +714,7 @@ details.cat > ul { margin: 0 0 8px; }
         <div class="hintline" style="margin-bottom:9px">LF en LB passen er in de regel allebei in<button type="button" class="infobtn" data-info="uitleg-loops" aria-expanded="false" aria-controls="uitleg-loops" title="uitleg">i</button></div>
         <div class="infotext" id="uitleg-loops" hidden>Hier zit een eenheid-verschil dat makkelijk verwarring geeft. De literatuur meet deze afstand van het 5'-eind van F2 tot het 5'-eind van F1c, en houdt daar 40&ndash;60 nt aan; in 41 gepubliceerde sets is dat p5 40, mediaan 45, p95 60. Wij rekenen intern tot het <em>verre</em> eind van F1c, dus daar komt de lengte van F1c bij: hetzelfde criterium wordt dan 55&ndash;90 nt (gepubliceerd p5&ndash;p95: 59&ndash;85). Het is dus dezelfde norm op een andere meetlat, en daar blijft vanzelf 20&ndash;45 nt loop-ruimte over. Per set zie je beide getallen staan.</div>
         <div class="row">
-          <div style="max-width:150px">
+          <div style="max-width:190px">
             <label for="top">Aantal sets</label>
             <input type="number" id="top" value="3" min="1" max="20">
           </div>
@@ -770,17 +783,22 @@ details.cat > ul { margin: 0 0 8px; }
           </div>
         </details>
 
-        <button type="submit" class="primary" id="btn-run">Ontwerp primers</button>
+        <button type="button" class="mini" id="btn-reset">Instellingen terug naar standaard</button>
+        <div class="run"><button type="submit" class="primary" id="btn-run">Ontwerp primers</button></div>
       </div>
     </form>
 
     <!-- ================= resultaten ================= -->
-    <div style="min-width:0">
-      <div class="notes" id="notes"></div>
+    <main>
+      <div class="toolbar"><button id="toggle" title="Instellingen inklappen" aria-expanded="true" aria-controls="form">Instellingen</button>
+      <h2>Resultaten</h2><span id="progress" role="status"></span></div>
+      <div class="notes" id="notes" role="status"></div>
       <div class="factbar" id="facts" hidden></div>
-      <div id="results"><div class="panel"><div class="empty">Plak een target van minstens ~250 nt in het veld <b>Sequentie</b> en klik op <b>Ontwerp primers</b>.<br>Of klik op <b>Voorbeeld laden</b> om het met een synthetisch testfragment te zien werken.</div></div></div>
+      <div id="results"><div class="panel"><div class="empty welcome"><h2>LAMP crRNA Designer</h2>
+      <p class="tagline">Ontwerpt LAMP-primersets (F3, FIP, BIP, B3, LF, LB) en zoekt daarbinnen een crRNA-plek met de opgegeven PAM. Standaard komt het crRNA in de core tussen F1c en B1c, zodat LF en LB beide bruikbaar blijven.</p>
+      <p>Plak een target van minstens ~250 nt in het veld <b>Sequentie</b> en klik op <b>Ontwerp primers</b>.<br>Of klik op <b>Voorbeeld laden</b> om het met een synthetisch testfragment te zien werken.</p></div></div></div>
 
-      <footer class="foot">
+      <div id="library"><footer class="foot"><h2>Documentatie</h2>
         <p class="foot-intro">Wat deze tool wel en niet doet, per onderwerp. Elk kopje klapt open.</p>
         <div class="foot-cats">
 
@@ -930,11 +948,12 @@ details.cat > ul { margin: 0 0 8px; }
           </details>
 
         </div>
-      </footer>
-    </div>
+      </footer></div>
+    </main>
   </div>
 </div>
 
+<script src="workspace.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1132,6 +1151,7 @@ details.cat > ul { margin: 0 0 8px; }
   function busy(on, msg) {
     var b = $('btn-run');
     b.disabled = !!on;
+    $('progress').textContent = on ? (msg || 'Rekenen…') : '';
     b.innerHTML = on ? '<span class="spin"></span>' + (msg || 'rekenen\u2026') : 'Ontwerp primers';
   }
 
@@ -1277,6 +1297,10 @@ details.cat > ul { margin: 0 0 8px; }
     data.sets.forEach(function (s, i) {
       state.pick[i] = 0;
       box.appendChild(renderSet(s, i));
+    });
+    data.sets.forEach(syncKeuze);
+    workspace.results(box, function (i) {
+      drawSeq(data.sets[i], i);
     });
   }
 
@@ -1581,8 +1605,7 @@ details.cat > ul { margin: 0 0 8px; }
     }
     card.appendChild(sec);
 
-    /* Alles onder de kop in een blok, zodat de kop het kan in- en
-       uitklappen. Set 1 staat open, de rest dicht. */
+    // De drie bestaande onderdelen worden in workspace.js als tabbladen getoond.
     var romp = el('div', 'set-body');
     while (card.children.length > 1) romp.appendChild(card.children[1]);
     /* Volgorde: eerst de kaart, dan de crRNA-keuze, dan wat je bestelt. De
@@ -1592,56 +1615,7 @@ details.cat > ul { margin: 0 0 8px; }
     romp.insertBefore(crSec, kaartSec.nextSibling);
     card.appendChild(romp);
 
-    var open = idx === 0;
-    romp.hidden = !open;
-    if (!open) card.classList.add('dicht');
-    card.setAttribute('aria-expanded', String(open));
-    head.setAttribute('role', 'button');
-    head.tabIndex = 0;
-    head.title = open ? 'klik om in te klappen' : 'klik om deze set te bekijken';
-    head.appendChild(el('span', 'set-chev', '\u25BE'));
-
-    function zet(openen) {
-      romp.hidden = !openen;
-      card.classList.toggle('dicht', !openen);
-      card.setAttribute('aria-expanded', String(openen));
-      head.title = openen ? 'klik om in te klappen'
-                          : 'klik om deze set te bekijken';
-    }
-    card.sluitSet = function () { if (!romp.hidden) zet(false); };
-
-    function klap() {
-      var openen = romp.hidden;
-      /* Accordeon: er staat er hooguit een open, zodat je niet door een
-         vorige set heen hoeft te scrollen om bij de volgende te komen. */
-      if (openen) {
-        var kaarten = document.querySelectorAll('#results .panel.set');
-        for (var i = 0; i < kaarten.length; i++) {
-          if (kaarten[i] !== card && kaarten[i].sluitSet) kaarten[i].sluitSet();
-        }
-      }
-      zet(openen);
-      /* De sequentieweergave rekent met de breedte van het vak; in een
-         ingeklapte kaart is die 0, dus pas bij het openen tekenen. */
-      if (openen && !card.getAttribute('data-getekend')) {
-        card.setAttribute('data-getekend', '1');
-        drawSeq(s, idx);
-        syncKeuze(s, idx);
-      }
-      if (openen) {
-        var top = card.getBoundingClientRect().top;
-        if (top < 0) card.scrollIntoView({ block: 'start' });
-      }
-    }
-    head.addEventListener('click', klap);
-    head.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); klap(); }
-    });
-
-    if (open) {
-      card.setAttribute('data-getekend', '1');
-      setTimeout(function () { drawSeq(s, idx); syncKeuze(s, idx); }, 0);
-    }
+    card.hidden = idx !== 0;
     return card;
   }
 
@@ -2248,14 +2222,22 @@ details.cat > ul { margin: 0 0 8px; }
       var o = { sig: defaultsHandtekening() };
       FIELDS.forEach(function (f) { o[f] = $(f).value; });
       o.place = document.querySelector('input[name="place"]:checked').value;
-      localStorage.setItem('lampcrispr.form', JSON.stringify(o));
+      localStorage.setItem('lampcrispr.v2.form', JSON.stringify(o));
     } catch (e) { /* prive venster of geblokkeerde opslag: geeft niet */ }
   }
   var criteriaVernieuwd = false;
 
   function loadForm() {
     try {
-      var raw = localStorage.getItem('lampcrispr.form');
+      // Eenmalig de bestaande instellingen behouden zonder de oude sleutel te wijzigen.
+      if (!localStorage.getItem('lampcrispr.v2.migrated')) {
+        var previous = localStorage.getItem('lampcrispr.form');
+        if (previous && !localStorage.getItem('lampcrispr.v2.form')) {
+          localStorage.setItem('lampcrispr.v2.form', previous);
+        }
+        localStorage.setItem('lampcrispr.v2.migrated', '1');
+      }
+      var raw = localStorage.getItem('lampcrispr.v2.form');
       if (!raw) return;
       var o = JSON.parse(raw);
       var zelfdeCriteria = o.sig === defaultsHandtekening();
@@ -2274,7 +2256,7 @@ details.cat > ul { margin: 0 0 8px; }
   }
 
   function resetForm() {
-    try { localStorage.removeItem('lampcrispr.form'); } catch (e) {}
+    try { localStorage.removeItem('lampcrispr.v2.form'); } catch (e) {}
     var d = E.lampDefaults(), c = E.crisprDefaults();
     var put = function (id, v) { $(id).value = v; };
     put('enzyme', DEFAULT_ENZYME);
