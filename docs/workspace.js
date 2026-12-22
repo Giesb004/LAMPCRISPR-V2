@@ -1,49 +1,6 @@
 // Presentatie van bestaande DOM-elementen. De worker en exportfuncties blijven in de app.
 const workspace = (() => {
-  const byId = id => document.getElementById(id);
   const mobile = matchMedia('(max-width: 900px)');
-  const dark = matchMedia('(prefers-color-scheme: dark)');
-  const theme = byId('theme');
-  const manual = byId('manual');
-  const form = byId('form');
-  const toggle = byId('toggle');
-  const library = byId('library');
-  const footer = library.querySelector('footer');
-
-  function layout(expanded) {
-    form.hidden = !expanded;
-    toggle.setAttribute('aria-expanded', expanded);
-    toggle.title = expanded ? 'Instellingen inklappen' : 'Instellingen uitklappen';
-    document.querySelector('.cols').classList.toggle('wide', !expanded);
-    window.dispatchEvent(new Event('resize'));
-  }
-  toggle.onclick = () => {
-    layout(form.hidden);
-    if (!form.hidden && mobile.matches) form.scrollIntoView({block:'nearest'});
-  };
-  function setTheme() {
-    document.documentElement.dataset.theme = theme.value === 'auto'
-      ? (dark.matches ? 'dark' : 'light') : theme.value;
-    try { localStorage.setItem('lampcrispr.v2.theme', theme.value); } catch {}
-  }
-  try { theme.value = localStorage.getItem('lampcrispr.v2.theme') || 'auto'; } catch {}
-  theme.onchange = setTheme;
-  dark.addEventListener('change', setTheme);
-  setTheme();
-
-  byId('docs').onclick = () => {
-    manual.append(footer);
-    manual.showModal();
-  };
-  manual.onclose = () => library.append(footer);
-  form.addEventListener('invalid', () => {
-    layout(true);
-    byId('adv').open = true;
-  }, true);
-  // Toon ook fouten als het formulier op een smal scherm de resultaten wegduwt.
-  new MutationObserver(() => {
-    if (mobile.matches && byId('notes').querySelector('.bad')) byId('notes').scrollIntoView();
-  }).observe(byId('notes'), {childList:true});
   const create = (tag, cls, text) => {
     const node = document.createElement(tag);
     node.className = cls;
@@ -151,7 +108,7 @@ const workspace = (() => {
   }
 
   function results(box, redraw) {
-    if (mobile.matches) layout(false);
+    workspaceLayout.showResults();
     const cards = [...box.querySelectorAll('.set')];
     const strip = create('div', 'choices');
     strip.setAttribute('role', 'group');

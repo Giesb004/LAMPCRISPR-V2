@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LAMPCRISPR · LAMP crRNA Designer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
 <style>
 /* Layout: invoerkolom links (sticky op desktop), resultaten rechts; onder
    700px stapelt alles tot een kolom. */
@@ -595,7 +595,7 @@ details.cat > ul { margin: 0 0 8px; }
       </div>
     </div>
     <div class="btnrow">
-      <button id="docs">Documentatie</button>
+      <button id="docs" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Documentatie</button>
       <select id="theme" aria-label="Thema">
         <option value="auto">Systeem</option><option value="light">Licht</option><option value="dark">Donker</option>
       </select>
@@ -604,204 +604,12 @@ details.cat > ul { margin: 0 0 8px; }
 
   <dialog id="manual" aria-label="Documentatie">
     <form method="dialog"><h2>Documentatie</h2><button>Sluiten</button></form>
-  </dialog>
-  <div class="cols">
-    <!-- ================= invoer ================= -->
-    <form class="panel side" id="form" autocomplete="off">
-      <div class="pad">
-        <div class="setup"><h2>Instellingen</h2><button type="button" id="btn-demo">Voorbeeld laden</button></div>
-        <div class="group target">
-        <div class="eyebrow">Target</div>
-        <label for="seq">Sequentie (FASTA of platte DNA-tekst)</label>
-        <textarea id="seq" spellcheck="false" placeholder="&gt;mijn_target&#10;ACGTACGT..."></textarea>
-        <div class="seqmeta" id="seqmeta"></div>
-
-        <div class="row two">
-          <div>
-            <label for="from">Zoek vanaf (nt)</label>
-            <input type="number" id="from" min="1" step="1" placeholder="1">
-          </div>
-          <div>
-            <label for="to">Zoek tot en met</label>
-            <input type="number" id="to" min="1" step="1" placeholder="eind">
-          </div>
-        </div>
-
-        </div>
-
-        <div class="group">
-        <fieldset>
-          <legend class="eyebrow">Waar mag het crRNA liggen?</legend>
-          <div class="radios">
-            <label><input type="radio" name="place" value="core" checked>
-              <span>In de core <span class="hint">&mdash; LF en LB blijven bruikbaar</span><button type="button" class="infobtn" data-info="uitleg-core" aria-expanded="false" aria-controls="uitleg-core" title="uitleg">i</button></span></label>
-            <div class="infotext" id="uitleg-core" hidden>De core tussen F1c en B1c moet groot genoeg zijn voor PAM en spacer, dus hier wordt een ondergrens van ongeveer 26 nt afgedwongen. Daar bindt geen enkele primer, dus LF en LB blijven allebei bruikbaar. De prijs is echt: gepubliceerde sets hebben een core van mediaan 8 nt en maximaal 32, dus een core van 26 kost je ongeveer een strafpunt in de LAMP-score. Boven 28 nt loopt dat verder op. Wil je een set die volledig binnen de gepubliceerde praktijk valt, kies dan het crRNA in een lus.</div>
-            <label><input type="radio" name="place" value="loop-replace">
-              <span>In een loop, primer vervalt <span class="hint">&mdash; kortste amplicon</span><button type="button" class="infobtn" data-info="uitleg-replace" aria-expanded="false" aria-controls="uitleg-replace" title="uitleg">i</button></span></label>
-            <div class="infotext" id="uitleg-replace" hidden>Het crRNA ligt over LF of LB heen, dus die ene loop-primer laat je weg. De core hoeft niet te groeien, wat het kortste amplicon oplevert &mdash; en korter amplificeert sneller. De prijs: je levert een loop-primer in, en het crRNA ligt naast de plek waar FIP of BIP elke ronde opnieuw aanhecht.</div>
-          </div>
-        </fieldset>
-
-        </div>
-
-        <div class="group">
-        <div class="eyebrow">CRISPR</div>
-        <div class="row">
-          <div>
-            <label for="enzyme">Enzym<button type="button" class="infobtn" data-info="enznote" aria-expanded="false" aria-controls="enznote" title="uitleg">i</button></label>
-            <select id="enzyme"></select>
-          </div>
-        </div>
-        <div class="infotext" id="enznote" hidden></div>
-        <div class="row three">
-          <div>
-            <label for="pam">PAM (IUPAC)</label>
-            <input type="text" id="pam" value="NTTN" spellcheck="false">
-          </div>
-          <div>
-            <label for="pamside">PAM-zijde</label>
-            <select id="pamside">
-              <option value="5">5' (Cas12a)</option>
-              <option value="3">3' (Cas9)</option>
-            </select>
-          </div>
-          <div>
-            <label for="crgc">crRNA GC%</label>
-            <input type="text" id="crgc" value="25-70" spellcheck="false">
-          </div>
-        </div>
-        <div class="row two">
-          <div>
-            <label for="spmin">Spacer min (nt)</label>
-            <input type="number" id="spmin" value="20" min="15" max="30">
-          </div>
-          <div>
-            <label for="spmax">Spacer max (nt)</label>
-            <input type="number" id="spmax" value="23" min="15" max="30">
-          </div>
-        </div>
-
-        <div class="row">
-          <div>
-            <label for="scaffold">crRNA-scaffold &mdash; komt 5' van de spacer</label>
-            <textarea id="scaffold" class="mini" spellcheck="false" placeholder="leeg = alleen de spacer tonen"></textarea>
-            <div class="hintline" id="scaffoldlen"></div>
-          </div>
-        </div>
-
-        <div class="row">
-          <div>
-            <label for="minsites">Minimaal aantal crRNA-opties per set<button type="button" class="infobtn" data-info="uitleg-minsites" aria-expanded="false" aria-controls="uitleg-minsites" title="uitleg">i</button></label>
-            <input type="number" id="minsites" value="1" min="1" max="8" step="1" style="max-width:110px">
-          </div>
-        </div>
-        <div class="infotext" id="uitleg-minsites" hidden>Een set met maar &eacute;&eacute;n bruikbare crRNA-plek is kwetsbaar: werkt dat ene crRNA nat niet, dan kun je de hele set weggooien. Zet dit hoger en je ziet alleen sets met minstens zoveel plekken. Het is een <em>filter</em>, geen voorkeur: het LAMP-ontwerp verandert er niet door en de volgorde van de sets ook niet &mdash; er vallen alleen sets af. Je ruilt dus LAMP-kwaliteit in voor reserve, en je ziet precies hoeveel aan de score. Lukt het gevraagde aantal nergens, dan zakt het programma terug en meldt dat.</div>
-
-        </div>
-
-        <div class="group">
-        <div class="eyebrow">Reactie</div>
-        <div class="row">
-          <div style="max-width:190px">
-            <label for="reactemp">LAMP-temperatuur (&deg;C)<button type="button" class="infobtn" data-info="uitleg-temp" aria-expanded="false" aria-controls="uitleg-temp" title="uitleg">i</button></label>
-            <input type="number" id="reactemp" value="65" min="45" max="75" step="1">
-          </div>
-          <div class="hintline" id="tmhint"></div>
-          <div class="infotext" id="uitleg-temp" hidden>Deze knop stuurt twee dingen tegelijk: de Tm-vensters schuiven mee, &eacute;n alle &Delta;G-waarden (dimeren, haarspelden, eindstabiliteit) worden bij deze temperatuur gerekend in plaats van bij 37 &deg;C. Je krijgt dus een ander ontwerp dan bij 65 &deg;C &mdash; op het demotarget geeft elke stap van 55 tot 70 &deg;C een andere tophit. Relevant als je Cas12b in &eacute;&eacute;n pot wilt draaien: die enzymen houden het boven ~60 &deg;C niet. Buiten 60&ndash;65 &deg;C zijn de criteria niet geijkt; zie <em>Reactietemperatuur</em> onderaan.</div>
-        </div>
-
-        </div>
-
-        <div class="group">
-        <div class="eyebrow">Resultaten</div>
-        <div class="hintline" style="margin-bottom:9px">LF en LB passen er in de regel allebei in<button type="button" class="infobtn" data-info="uitleg-loops" aria-expanded="false" aria-controls="uitleg-loops" title="uitleg">i</button></div>
-        <div class="infotext" id="uitleg-loops" hidden>Hier zit een eenheid-verschil dat makkelijk verwarring geeft. De literatuur meet deze afstand van het 5'-eind van F2 tot het 5'-eind van F1c, en houdt daar 40&ndash;60 nt aan; in 41 gepubliceerde sets is dat p5 40, mediaan 45, p95 60. Wij rekenen intern tot het <em>verre</em> eind van F1c, dus daar komt de lengte van F1c bij: hetzelfde criterium wordt dan 55&ndash;90 nt (gepubliceerd p5&ndash;p95: 59&ndash;85). Het is dus dezelfde norm op een andere meetlat, en daar blijft vanzelf 20&ndash;45 nt loop-ruimte over. Per set zie je beide getallen staan.</div>
-        <div class="row">
-          <div style="max-width:190px">
-            <label for="top">Aantal sets</label>
-            <input type="number" id="top" value="3" min="1" max="20">
-          </div>
-        </div>
-
-        </div>
-
-        <details class="adv" id="adv">
-          <summary>Criteria en condities</summary>
-
-          <div class="subhead">Tm-vensters (&deg;C)</div>
-          <div class="hintline" style="margin:-3px 0 8px">Deze schuiven mee met de LAMP-temperatuur. Pas je ze hier met de hand aan, dan blijft die aanpassing staan tot je de temperatuur wijzigt.</div>
-          <div class="row three">
-            <div><label for="tmouter">F3 / B3</label><input type="text" id="tmouter"></div>
-            <div><label for="tmmid">F2 / B2</label><input type="text" id="tmmid"></div>
-            <div><label for="tminner">F1c / B1c</label><input type="text" id="tminner"></div>
-          </div>
-          <div class="row two">
-            <div><label for="tmloop">LF / LB (ideaal)</label><input type="text" id="tmloop"></div>
-            <div><label for="gc">Primer GC%</label><input type="text" id="gc"></div>
-          </div>
-
-          <div class="subhead">Lengtes (nt)</div>
-          <div class="row three">
-            <div><label for="lenouter">F3 / B3</label><input type="text" id="lenouter"></div>
-            <div><label for="lenmid">F2 / B2</label><input type="text" id="lenmid"></div>
-            <div><label for="leninner">F1c / B1c</label><input type="text" id="leninner"></div>
-          </div>
-          <div class="row two">
-            <div><label for="lenloop">LF / LB</label><input type="text" id="lenloop"></div>
-            <div><label for="dgend">3'-eind &Delta;G max</label><input type="number" id="dgend" step="0.5"></div>
-          </div>
-          <div class="row two">
-            <div><label for="dgend5">5'-eind &Delta;G max (F1c/B1c)<button type="button" class="infobtn" data-info="uitleg-dg5" aria-expanded="false" aria-controls="uitleg-dg5" title="uitleg">i</button></label><input type="number" id="dgend5" step="0.5"></div>
-            <div></div>
-          </div>
-          <div class="infotext" id="uitleg-dg5" hidden>Het 5'-eind van F1c en B1c wordt in FIP en BIP het eind dat de lus vormt, dus daar telt stabiliteit. Bij de andere primers is het 3'-eind het eind dat verlengd wordt, en dat staat hierboven. Primer Explorer en de NEB-tool hanteren hier &minus;4,0; op 82 gepubliceerde F1c/B1c-primers haalt 100% die drempel, dus hij kost geen enkele werkende set. Hij keurt wel 3 tot 6% van de kandidaten af die de zoeker anders zou overwegen.</div>
-
-          <div class="subhead">Afstanden (nt)</div>
-          <div class="row two">
-            <div><label for="f2f1">F2 &rarr; F1c</label><input type="text" id="f2f1"></div>
-            <div><label for="gapf3">gat F3 &rarr; F2</label><input type="text" id="gapf3"></div>
-          </div>
-          <div class="row three">
-            <div><label for="amp">F2 &rarr; B2</label><input type="text" id="amp"></div>
-            <div><label for="core">core F1c&ndash;B1c</label><input type="text" id="core"></div>
-            <div><label for="maxf3b3">F3 &rarr; B3 max</label><input type="number" id="maxf3b3"></div>
-          </div>
-
-          <div class="subhead">Condities voor de Tm-berekening</div>
-          <div class="infotext" id="uitleg-dnac" hidden>Primers zitten niet in gelijke hoeveelheden in de reactie. De standaardverhouding van NEB en Eiken is <b>8 : 2 : 1</b> &mdash; FIP/BIP 1,6 &micro;M, LF/LB 0,4 &micro;M, F3/B3 0,2 &micro;M &mdash; omdat ze verschillend werk doen: FIP/BIP drijven elke ronde, loop-primers versnellen, en F3/B3 verdringen alleen bij de start. Die factor 8 verschuift de Tm met enkele graden, dus elke primer wordt hier op <b>zijn eigen</b> werkconcentratie gerekend: dit veld is de basis (250 nM) waar FIP/BIP 6,4&times;, LF/LB 1,6&times; en F3/B3 0,8&times; van afgeleid worden. Alle getoonde Tm's en alle vensters horen daarbij, dus ze zijn de Tm in de buis. Eerder rekende de tool elke primer op 250 nM, wat de ladder tussen F3/B3 en FIP/BIP ongeveer 3 &deg;C vlakker maakte dan hij is.</div>
-          <div class="row three">
-            <div><label for="na">Na&#8314; (mM)</label><input type="number" id="na" step="5"></div>
-            <div><label for="mg">Mg&sup2;&#8314; (mM)</label><input type="number" id="mg" step="1"></div>
-            <div><label for="dntp">dNTP (mM)</label><input type="number" id="dntp" step="0.2"></div>
-          </div>
-          <div class="row two">
-            <div><label for="dnac">Basisconcentratie (nM)<button type="button" class="infobtn" data-info="uitleg-dnac" aria-expanded="false" aria-controls="uitleg-dnac" title="uitleg">i</button></label><input type="number" id="dnac" step="50"></div>
-            <div>
-              <label for="relax">Eisen verruimen als niets past</label>
-              <select id="relax">
-                <option value="1" selected>ja, en melden</option>
-                <option value="0">nee, strikt blijven</option>
-              </select>
-            </div>
-          </div>
-        </details>
-
-        <button type="button" class="mini" id="btn-reset">Instellingen terug naar standaard</button>
-        <div class="run"><button type="submit" class="primary" id="btn-run">Ontwerp primers</button></div>
-      </div>
-    </form>
-
-    <!-- ================= resultaten ================= -->
-    <main>
-      <div class="toolbar"><button id="toggle" title="Instellingen inklappen" aria-expanded="true" aria-controls="form">Instellingen</button>
-      <h2>Resultaten</h2><span id="progress" role="status"></span></div>
-      <div class="notes" id="notes" role="status"></div>
-      <div class="factbar" id="facts" hidden></div>
-      <div id="results"><div class="panel"><div class="empty welcome"><h2>LAMP crRNA Designer</h2>
-      <p class="tagline">Ontwerpt LAMP-primersets (F3, FIP, BIP, B3, LF, LB) en zoekt daarbinnen een crRNA-plek met de opgegeven PAM. Standaard komt het crRNA in de core tussen F1c en B1c, zodat LF en LB beide bruikbaar blijven.</p>
-      <p>Plak een target van minstens ~250 nt in het veld <b>Sequentie</b> en klik op <b>Ontwerp primers</b>.<br>Of klik op <b>Voorbeeld laden</b> om het met een synthetisch testfragment te zien werken.</p></div></div></div>
-
-      <div id="library"><footer class="foot"><h2>Documentatie</h2>
+    <div class="searchbar">
+      <input id="query" type="search" aria-label="Zoek in de documentatie" placeholder="Zoek in de documentatie…" autofocus>
+      <span id="matches" role="status"></span>
+    </div>
+    <nav id="contents" aria-label="Inhoudsopgave"></nav>
+      <footer class="foot">
         <p class="foot-intro">Wat deze tool wel en niet doet, per onderwerp. Elk kopje klapt open.</p>
         <div class="foot-cats">
 
@@ -951,11 +759,222 @@ details.cat > ul { margin: 0 0 8px; }
           </details>
 
         </div>
-      </footer></div>
+      </footer>
+  </dialog>
+  <dialog id="settings" aria-label="Instellingen"></dialog>
+  <div class="cols">
+    <!-- ================= invoer ================= -->
+    <form class="panel side" id="form" autocomplete="off">
+      <div class="pad">
+        <div class="setup">
+          <h2>Instellingen</h2>
+          <button type="button" id="btn-demo">Voorbeeld laden</button>
+          <button type="button" id="dismiss" aria-label="Instellingen sluiten">×</button>
+        </div>
+        <details class="group" id="section-target" open>
+          <summary>Target</summary>
+
+        <label for="seq">Sequentie (FASTA of platte DNA-tekst)</label>
+        <textarea id="seq" spellcheck="false" placeholder="&gt;mijn_target&#10;ACGTACGT..."></textarea>
+        <div class="seqmeta" id="seqmeta"></div>
+
+        <div class="row two">
+          <div>
+            <label for="from">Zoek vanaf (nt)</label>
+            <input type="number" id="from" min="1" step="1" placeholder="1">
+          </div>
+          <div>
+            <label for="to">Zoek tot en met</label>
+            <input type="number" id="to" min="1" step="1" placeholder="eind">
+          </div>
+        </div>
+        </details>
+
+        <details class="group" id="section-placement" open>
+          <summary>Waar mag het crRNA liggen?</summary>
+        <fieldset>
+          <legend class="sr">Waar mag het crRNA liggen?</legend>
+          <div class="radios">
+            <label><input type="radio" name="place" value="core" checked>
+              <span>In de core <span class="hint">&mdash; LF en LB blijven bruikbaar</span><button type="button" class="infobtn" data-info="uitleg-core" aria-expanded="false" aria-controls="uitleg-core" title="uitleg">i</button></span></label>
+            <div class="infotext" id="uitleg-core" hidden>De core tussen F1c en B1c moet groot genoeg zijn voor PAM en spacer, dus hier wordt een ondergrens van ongeveer 26 nt afgedwongen. Daar bindt geen enkele primer, dus LF en LB blijven allebei bruikbaar. De prijs is echt: gepubliceerde sets hebben een core van mediaan 8 nt en maximaal 32, dus een core van 26 kost je ongeveer een strafpunt in de LAMP-score. Boven 28 nt loopt dat verder op. Wil je een set die volledig binnen de gepubliceerde praktijk valt, kies dan het crRNA in een lus.</div>
+            <label><input type="radio" name="place" value="loop-replace">
+              <span>In een loop, primer vervalt <span class="hint">&mdash; kortste amplicon</span><button type="button" class="infobtn" data-info="uitleg-replace" aria-expanded="false" aria-controls="uitleg-replace" title="uitleg">i</button></span></label>
+            <div class="infotext" id="uitleg-replace" hidden>Het crRNA ligt over LF of LB heen, dus die ene loop-primer laat je weg. De core hoeft niet te groeien, wat het kortste amplicon oplevert &mdash; en korter amplificeert sneller. De prijs: je levert een loop-primer in, en het crRNA ligt naast de plek waar FIP of BIP elke ronde opnieuw aanhecht.</div>
+          </div>
+        </fieldset>
+        </details>
+
+        <details class="group" id="section-crispr" open>
+          <summary>CRISPR</summary>
+
+        <div class="row">
+          <div>
+            <label for="enzyme">Enzym<button type="button" class="infobtn" data-info="enznote" aria-expanded="false" aria-controls="enznote" title="uitleg">i</button></label>
+            <select id="enzyme"></select>
+          </div>
+        </div>
+        <div class="infotext" id="enznote" hidden></div>
+        <div class="row three">
+          <div>
+            <label for="pam">PAM (IUPAC)</label>
+            <input type="text" id="pam" value="NTTN" spellcheck="false">
+          </div>
+          <div>
+            <label for="pamside">PAM-zijde</label>
+            <select id="pamside">
+              <option value="5">5' (Cas12a)</option>
+              <option value="3">3' (Cas9)</option>
+            </select>
+          </div>
+          <div>
+            <label for="crgc">crRNA GC%</label>
+            <input type="text" id="crgc" value="25-70" spellcheck="false">
+          </div>
+        </div>
+        <div class="row two">
+          <div>
+            <label for="spmin">Spacer min (nt)</label>
+            <input type="number" id="spmin" value="20" min="15" max="30">
+          </div>
+          <div>
+            <label for="spmax">Spacer max (nt)</label>
+            <input type="number" id="spmax" value="23" min="15" max="30">
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="scaffold">crRNA-scaffold &mdash; komt 5' van de spacer</label>
+            <textarea id="scaffold" class="mini" spellcheck="false" placeholder="leeg = alleen de spacer tonen"></textarea>
+            <div class="hintline" id="scaffoldlen"></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="minsites">Minimaal aantal crRNA-opties per set<button type="button" class="infobtn" data-info="uitleg-minsites" aria-expanded="false" aria-controls="uitleg-minsites" title="uitleg">i</button></label>
+            <input type="number" id="minsites" value="1" min="1" max="8" step="1" style="max-width:110px">
+          </div>
+        </div>
+        <div class="infotext" id="uitleg-minsites" hidden>Een set met maar &eacute;&eacute;n bruikbare crRNA-plek is kwetsbaar: werkt dat ene crRNA nat niet, dan kun je de hele set weggooien. Zet dit hoger en je ziet alleen sets met minstens zoveel plekken. Het is een <em>filter</em>, geen voorkeur: het LAMP-ontwerp verandert er niet door en de volgorde van de sets ook niet &mdash; er vallen alleen sets af. Je ruilt dus LAMP-kwaliteit in voor reserve, en je ziet precies hoeveel aan de score. Lukt het gevraagde aantal nergens, dan zakt het programma terug en meldt dat.</div>
+        </details>
+
+        <details class="group" id="section-reaction" open>
+          <summary>Reactie</summary>
+
+        <div class="row">
+          <div style="max-width:190px">
+            <label for="reactemp">LAMP-temperatuur (&deg;C)<button type="button" class="infobtn" data-info="uitleg-temp" aria-expanded="false" aria-controls="uitleg-temp" title="uitleg">i</button></label>
+            <input type="number" id="reactemp" value="65" min="45" max="75" step="1">
+          </div>
+          <div class="hintline" id="tmhint"></div>
+          <div class="infotext" id="uitleg-temp" hidden>Deze knop stuurt twee dingen tegelijk: de Tm-vensters schuiven mee, &eacute;n alle &Delta;G-waarden (dimeren, haarspelden, eindstabiliteit) worden bij deze temperatuur gerekend in plaats van bij 37 &deg;C. Je krijgt dus een ander ontwerp dan bij 65 &deg;C &mdash; op het demotarget geeft elke stap van 55 tot 70 &deg;C een andere tophit. Relevant als je Cas12b in &eacute;&eacute;n pot wilt draaien: die enzymen houden het boven ~60 &deg;C niet. Buiten 60&ndash;65 &deg;C zijn de criteria niet geijkt; zie <em>Reactietemperatuur</em> onderaan.</div>
+        </div>
+        </details>
+
+        <details class="group" id="section-results" open>
+          <summary>Resultaten</summary>
+
+        <div class="hintline" style="margin-bottom:9px">LF en LB passen er in de regel allebei in<button type="button" class="infobtn" data-info="uitleg-loops" aria-expanded="false" aria-controls="uitleg-loops" title="uitleg">i</button></div>
+        <div class="infotext" id="uitleg-loops" hidden>Hier zit een eenheid-verschil dat makkelijk verwarring geeft. De literatuur meet deze afstand van het 5'-eind van F2 tot het 5'-eind van F1c, en houdt daar 40&ndash;60 nt aan; in 41 gepubliceerde sets is dat p5 40, mediaan 45, p95 60. Wij rekenen intern tot het <em>verre</em> eind van F1c, dus daar komt de lengte van F1c bij: hetzelfde criterium wordt dan 55&ndash;90 nt (gepubliceerd p5&ndash;p95: 59&ndash;85). Het is dus dezelfde norm op een andere meetlat, en daar blijft vanzelf 20&ndash;45 nt loop-ruimte over. Per set zie je beide getallen staan.</div>
+        <div class="row">
+          <div style="max-width:190px">
+            <label for="top">Aantal sets</label>
+            <input type="number" id="top" value="3" min="1" max="20">
+          </div>
+        </div>
+        </details>
+
+        <details class="adv" id="adv">
+          <summary>Criteria en condities</summary>
+
+          <div class="subhead">Tm-vensters (&deg;C)</div>
+          <div class="hintline" style="margin:-3px 0 8px">Deze schuiven mee met de LAMP-temperatuur. Pas je ze hier met de hand aan, dan blijft die aanpassing staan tot je de temperatuur wijzigt.</div>
+          <div class="row three">
+            <div><label for="tmouter">F3 / B3</label><input type="text" id="tmouter"></div>
+            <div><label for="tmmid">F2 / B2</label><input type="text" id="tmmid"></div>
+            <div><label for="tminner">F1c / B1c</label><input type="text" id="tminner"></div>
+          </div>
+          <div class="row two">
+            <div><label for="tmloop">LF / LB (ideaal)</label><input type="text" id="tmloop"></div>
+            <div><label for="gc">Primer GC%</label><input type="text" id="gc"></div>
+          </div>
+
+          <div class="subhead">Lengtes (nt)</div>
+          <div class="row three">
+            <div><label for="lenouter">F3 / B3</label><input type="text" id="lenouter"></div>
+            <div><label for="lenmid">F2 / B2</label><input type="text" id="lenmid"></div>
+            <div><label for="leninner">F1c / B1c</label><input type="text" id="leninner"></div>
+          </div>
+          <div class="row two">
+            <div><label for="lenloop">LF / LB</label><input type="text" id="lenloop"></div>
+            <div><label for="dgend">3'-eind &Delta;G max</label><input type="number" id="dgend" step="0.5"></div>
+          </div>
+          <div class="row two">
+            <div><label for="dgend5">5'-eind &Delta;G max (F1c/B1c)<button type="button" class="infobtn" data-info="uitleg-dg5" aria-expanded="false" aria-controls="uitleg-dg5" title="uitleg">i</button></label><input type="number" id="dgend5" step="0.5"></div>
+            <div></div>
+          </div>
+          <div class="infotext" id="uitleg-dg5" hidden>Het 5'-eind van F1c en B1c wordt in FIP en BIP het eind dat de lus vormt, dus daar telt stabiliteit. Bij de andere primers is het 3'-eind het eind dat verlengd wordt, en dat staat hierboven. Primer Explorer en de NEB-tool hanteren hier &minus;4,0; op 82 gepubliceerde F1c/B1c-primers haalt 100% die drempel, dus hij kost geen enkele werkende set. Hij keurt wel 3 tot 6% van de kandidaten af die de zoeker anders zou overwegen.</div>
+
+          <div class="subhead">Afstanden (nt)</div>
+          <div class="row two">
+            <div><label for="f2f1">F2 &rarr; F1c</label><input type="text" id="f2f1"></div>
+            <div><label for="gapf3">gat F3 &rarr; F2</label><input type="text" id="gapf3"></div>
+          </div>
+          <div class="row three">
+            <div><label for="amp">F2 &rarr; B2</label><input type="text" id="amp"></div>
+            <div><label for="core">core F1c&ndash;B1c</label><input type="text" id="core"></div>
+            <div><label for="maxf3b3">F3 &rarr; B3 max</label><input type="number" id="maxf3b3"></div>
+          </div>
+
+          <div class="subhead">Condities voor de Tm-berekening</div>
+          <div class="infotext" id="uitleg-dnac" hidden>Primers zitten niet in gelijke hoeveelheden in de reactie. De standaardverhouding van NEB en Eiken is <b>8 : 2 : 1</b> &mdash; FIP/BIP 1,6 &micro;M, LF/LB 0,4 &micro;M, F3/B3 0,2 &micro;M &mdash; omdat ze verschillend werk doen: FIP/BIP drijven elke ronde, loop-primers versnellen, en F3/B3 verdringen alleen bij de start. Die factor 8 verschuift de Tm met enkele graden, dus elke primer wordt hier op <b>zijn eigen</b> werkconcentratie gerekend: dit veld is de basis (250 nM) waar FIP/BIP 6,4&times;, LF/LB 1,6&times; en F3/B3 0,8&times; van afgeleid worden. Alle getoonde Tm's en alle vensters horen daarbij, dus ze zijn de Tm in de buis. Eerder rekende de tool elke primer op 250 nM, wat de ladder tussen F3/B3 en FIP/BIP ongeveer 3 &deg;C vlakker maakte dan hij is.</div>
+          <div class="row three">
+            <div><label for="na">Na&#8314; (mM)</label><input type="number" id="na" step="5"></div>
+            <div><label for="mg">Mg&sup2;&#8314; (mM)</label><input type="number" id="mg" step="1"></div>
+            <div><label for="dntp">dNTP (mM)</label><input type="number" id="dntp" step="0.2"></div>
+          </div>
+          <div class="row two">
+            <div><label for="dnac">Basisconcentratie (nM)<button type="button" class="infobtn" data-info="uitleg-dnac" aria-expanded="false" aria-controls="uitleg-dnac" title="uitleg">i</button></label><input type="number" id="dnac" step="50"></div>
+            <div>
+              <label for="relax">Eisen verruimen als niets past</label>
+              <select id="relax">
+                <option value="1" selected>ja, en melden</option>
+                <option value="0">nee, strikt blijven</option>
+              </select>
+            </div>
+          </div>
+        </details>
+
+        <button type="button" class="mini" id="btn-reset">Instellingen terug naar standaard</button>
+        <div class="run"><button type="submit" class="primary" id="btn-run">Ontwerp primers</button></div>
+      </div>
+    </form>
+
+    <div id="divider" role="separator" aria-label="Breedte instellingen" aria-orientation="vertical" aria-controls="form" tabindex="0" title="Sleep om de breedte te wijzigen. Dubbelklik om te herstellen."></div>
+    <!-- ================= resultaten ================= -->
+    <main>
+      <div class="toolbar">
+        <h2>Resultaten</h2><span id="progress" role="status"></span>
+        <button id="density" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h16M4 20h16"/></svg>Compact</button>
+        <button id="toggle" title="Instellingen inklappen" aria-expanded="true" aria-controls="form"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg><span>Focusmodus</span></button>
+      </div>
+      <div class="notes" id="notes" role="status"></div>
+      <div class="factbar" id="facts" hidden></div>
+      <div id="results"><div class="panel"><div class="empty welcome"><h2>LAMP crRNA Designer</h2>
+      <p class="tagline">Ontwerpt LAMP-primersets (F3, FIP, BIP, B3, LF, LB) en zoekt daarbinnen een crRNA-plek met de opgegeven PAM. Standaard komt het crRNA in de core tussen F1c en B1c, zodat LF en LB beide bruikbaar blijven.</p>
+      <p>Plak een target van minstens ~250 nt in het veld <b>Sequentie</b> en klik op <b>Ontwerp primers</b>.<br>Of klik op <b>Voorbeeld laden</b> om het met een synthetisch testfragment te zien werken.</p>
+      <div class="btnrow">
+        <button id="start" type="button">Naar instellingen</button>
+        <button id="example" type="button">Voorbeeld laden</button>
+      </div></div></div></div>
+
     </main>
   </div>
 </div>
 
+<script src="layout.js"></script>
 <script src="workspace.js"></script>
 <script>
 (function () {
