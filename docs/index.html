@@ -5,6 +5,12 @@
 <title>LAMPCRISPR · LAMP crRNA Designer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#00365f">
+<meta name="apple-mobile-web-app-title" content="LAMPCRISPR V2">
+<meta name="mobile-web-app-capable" content="yes">
+<script defer src="install.js"></script>
 <style>
 /* Layout: invoerkolom links (sticky op desktop), resultaten rechts; onder
    700px stapelt alles tot een kolom. */
@@ -551,6 +557,7 @@ details.cat > ul { margin: 0 0 8px; }
 </style>
 
 <link rel="stylesheet" href="workspace.css?v=loop-reds">
+<link rel="stylesheet" href="install.css">
 <script src="engine.js"></script>
 
 <div class="shell">
@@ -567,8 +574,33 @@ details.cat > ul { margin: 0 0 8px; }
       <select id="theme" aria-label="Thema">
         <option value="auto">Systeem</option><option value="light">Licht</option><option value="dark">Donker</option>
       </select>
+      <button id="install-app" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+        App installeren
+      </button>
     </div>
   </header>
+
+  <dialog id="install-help" aria-labelledby="install-title" aria-describedby="install-intro">
+    <form method="dialog">
+      <img src="icons/app-192.png" width="48" height="48" alt="">
+      <button type="submit" aria-label="Sluiten" autofocus>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+      </button>
+    </form>
+    <h2 id="install-title">LAMPCRISPR V2 installeren</h2>
+    <p id="install-intro">Start de tool vanaf je bureaublad of beginscherm in een eigen venster.</p>
+    <button id="install-now" class="primary" type="button" hidden>App installeren</button>
+    <div id="install-steps">
+      <p data-platform="chrome" hidden>Open in Chrome het menu <b>⋮</b> rechtsboven. Kies <b>Casten, opslaan en delen</b> → <b>Pagina installeren als app</b>.</p>
+      <p data-platform="edge" hidden>Klik in Edge op het installatiepictogram rechts in de adresbalk en kies <b>Installeren</b>.</p>
+      <p data-platform="android" hidden>Open deze pagina in Chrome. Tik op <b>⋮</b> → <b>Installeren en snelkoppeling maken</b> → <b>Installeren</b>. Soms heet deze optie <b>Toevoegen aan startscherm</b>.</p>
+      <p data-platform="ios" hidden>Open deze pagina in Safari. Tik op <b>Deel</b> → <b>Zet op beginscherm</b>. Schakel <b>Open als webapp</b> in als je die optie ziet en tik op <b>Voeg toe</b>.</p>
+      <p data-platform="mac" hidden>Kies in Safari <b>Archief</b> → <b>Voeg toe aan Dock</b> en bevestig met <b>Voeg toe</b>.</p>
+      <p data-platform="other" hidden>Open deze pagina in Chrome of Edge en kies <b>App installeren</b> bovenaan de pagina.</p>
+    </div>
+    <p id="offline-state" role="status">Offline gebruik voorbereiden…</p>
+  </dialog>
 
   <dialog id="manual" aria-label="Documentatie">
     <form method="dialog"><h2>Documentatie</h2><button>Sluiten</button></form>

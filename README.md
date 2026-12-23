@@ -1,10 +1,21 @@
-# lampcrispr
+# LAMPCRISPR V2
 
-Ontwerpt LAMP-primersets op een stuk DNA en zoekt binnen het amplicon een
+[![LAMPCRISPR V2 installeren](docs/install-button.svg)](https://giesb004.github.io/LAMPCRISPR-V2/#installeren)
+
+De [installatielink](https://giesb004.github.io/LAMPCRISPR-V2/#installeren) opent V2 op GitHub Pages.
+Je kunt de tool ook [direct in de browser gebruiken](https://giesb004.github.io/LAMPCRISPR-V2/).
+
+- **Computer of Android** — Open de link in Chrome of Edge en kies **App installeren**. Als je browser die knop niet aanbiedt, zie je de stappen voor het browsermenu.
+- **iPhone of iPad** — Open de link in Safari en kies **Deel** → **Zet op beginscherm**. Zet **Open als webapp** aan als je deze optie ziet en tik op **Voeg toe**.
+- **Mac met Safari** — Kies **Archief** → **Voeg toe aan Dock**.
+
+Open de app de eerste keer met internet. Zodra de appbestanden zijn opgeslagen, kun je V2 ook offline openen. Open de app af en toe online voor updates.
+
+## Over de tool
+
+LAMPCRISPR ontwerpt LAMP-primersets op een stuk DNA en zoekt binnen het amplicon een
 crRNA-plek met een opgegeven PAM (standaard `NTTN`, Cas12a-achtig).
-
-**Webversie: https://giesb004.github.io/LAMPCRISPR/** — sequentie plakken,
-primers eruit, geen installatie. Dezelfde berekening als de Python-versie.
+De webversie gebruikt dezelfde berekening als de Python-versie.
 
 ```bash
 python3 -m lampcrispr examples/demo_target.fasta --top 3

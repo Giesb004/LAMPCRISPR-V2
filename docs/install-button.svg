@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="46" viewBox="0 0 216 46" role="img" aria-label="App installeren">
+  <rect width="216" height="46" rx="8" fill="#0068b4"/>
+  <path d="M29 12v14m-6-6 6 6 6-6M20 26v5q0 2 2 2h14q2 0 2-2v-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="54" y="29" fill="#fff" font-family="system-ui,Arial,sans-serif" font-weight="600" font-size="17">App installeren</text>
+</svg>
