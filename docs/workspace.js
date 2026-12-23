@@ -39,15 +39,6 @@ const workspace = (() => {
 
   function compactCandidates(section) {
     for (const row of section.querySelectorAll('.cr-row')) {
-      // Houd de waarschuwing zichtbaar en zet alleen de herhaalde uitleg bij Details.
-      const conflict = row.querySelector('[data-overlap]');
-      const note = row.querySelector('.cr-note:not(.conflict)');
-      if (note && conflict && ['LF', 'LB'].some(name =>
-        note.textContent === 'overlapt de ' + name + '-primer; die moet je weglaten' &&
-        conflict.textContent.includes('primer ' + name + ' '))) {
-        note.classList.add('duplicate-conflict');
-        row.querySelector('.cr-detail').prepend(note);
-      }
       const header = row.querySelector('.cr-head');
       const [, strand, , gc] = header.children;
       const properties = create('div', 'cr-properties');
@@ -106,7 +97,7 @@ const workspace = (() => {
     const body = card.querySelector('.set-body');
     const [overview, cr, orders] = body.children;
     compactCandidates(cr);
-    const quality = disclosure('Kwaliteitscontrole gehele set', 'quality');
+    const quality = disclosure('Controles op setniveau', 'quality');
     const tabs = create('div', 'tabs');
     const alerts = create('div', 'alerts');
     const selected = create('div', 'selected-notes');
@@ -118,7 +109,7 @@ const workspace = (() => {
       // Dezelfde samenvatting blijft bij elke tab zichtbaar en wordt door syncKeuze bijgewerkt.
       alerts.append(cr.querySelector('.cr-summary'), overlap);
       overlap.append(create('div', 'cr-note conflict',
-        'Laat bij LoopF primer LF weg en bij LoopB primer LB. De tabel toont alle primergegevens.'));
+        'Twee conflicten door overlap. LoopF overlapt met LF en LoopB met LB. Beide primers blijven in de oligotabel staan.'));
     }
     alerts.append(selected);
     for (const note of orders.querySelectorAll(':scope > .conflict')) alerts.append(note);
@@ -156,14 +147,12 @@ const workspace = (() => {
         overlap.hidden = !paired;
         for (const note of columns.querySelectorAll('.loopF [data-overlap="LF"], .loopB [data-overlap="LB"]')) {
           note.hidden = paired;
-          const repeat = note.closest('.cr-row').querySelector('.duplicate-conflict');
-          if (repeat) repeat.hidden = paired;
         }
       }
       // Alleen identieke meldingen samenvoegen, met behoud van bron en tooltip.
       const messages = new Map();
       for (const note of cr.querySelectorAll('.cr-row:has([aria-pressed=true]) .cr-note, [aria-pressed=true] .cr-let, :scope > .cr-note')) {
-        if (note.hidden || note.classList.contains('duplicate-conflict')) continue;
+        if (note.hidden || note.closest('.cr-detail')) continue;
         const loop = note.closest('.loop-group')?.querySelector('h3');
         const key = loop ? note.outerHTML : note;
         if (!messages.has(key)) messages.set(key, { line: note.cloneNode(true), loops: new Set() });
@@ -233,6 +222,7 @@ const workspace = (() => {
       const [score, region] = card.querySelectorAll('.stats b');
       button.append(create('span', '', 'LAMP-score ' + score.textContent),
         create('span', '', 'F3–B3 ' + region.textContent));
+      button.title = 'LAMP-score · laagste eerst';
       button.setAttribute('aria-pressed', index === 0);
       button.onclick = () => {
         cards.forEach((other, i) => {

@@ -556,7 +556,7 @@ details.cat > ul { margin: 0 0 8px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 
-<link rel="stylesheet" href="workspace.css?v=loop-reds">
+<link rel="stylesheet" href="workspace.css?v=uitleg">
 <link rel="stylesheet" href="install.css">
 <script src="engine.js"></script>
 
@@ -605,159 +605,90 @@ details.cat > ul { margin: 0 0 8px; }
   <dialog id="manual" aria-label="Documentatie">
     <form method="dialog"><h2>Documentatie</h2><button>Sluiten</button></form>
     <div class="searchbar">
-      <input id="query" type="search" aria-label="Zoek in de documentatie" placeholder="Zoek in de documentatie…" autofocus>
+      <input id="query" type="search" aria-label="Zoek in de documentatie" placeholder="Zoek op onderwerp of instelling…" autofocus>
       <span id="matches" role="status"></span>
     </div>
-    <nav id="contents" aria-label="Inhoudsopgave"></nav>
       <footer class="foot">
-        <p class="foot-intro">Wat deze tool wel en niet doet, per onderwerp. Elk kopje klapt open.</p>
         <div class="foot-cats">
-
           <details class="cat">
-            <summary>Hoe de sets gerangschikt worden<span class="cat-gist">eerst LAMP, dan pas het crRNA</span></summary>
-            <p class="doet">Wel</p>
+            <summary>Target en zoekbereik<span class="cat-gist">Eén sequentie per berekening</span></summary>
             <ul>
-              <li><strong>De LAMP-reactie staat op 1.</strong> Eerst worden de beste LAMP-sets gezocht op puur LAMP-criteria. Daarna wordt per set gekeken waar een crRNA past. Sets zonder bruikbare plek vallen af, maar het crRNA bepaalt niet welke set beter is.</li>
-              <li><strong>De score telt afwijkingen van de gepubliceerde praktijk.</strong> Elk criterium &mdash; Tm, lengte, GC, F2&rarr;F1c, de gaten naar F3/B3, de lusruimte, amplicon, F3&ndash;B3, core, dimeren, haarspelden &mdash; heeft een vrije band (p25&ndash;p75 van 41 gepubliceerde sets) waarbinnen het niets kost. Op de rand van de praktijk (p5/p95) kost het ongeveer een punt, daarbuiten meer. Een score van 0 betekent dus: elk criterium binnen de band. Ter vergelijking: de 41 gepubliceerde sets scoren zelf mediaan 4,7.</li>
-              <li>Die banden komen uit een meting, niet uit een vuistregel. <span class="mono">validation/calibrate.py</span> rekent ze opnieuw uit en meldt het zodra de waarden in de code ervan afwijken.</li>
-              <li><strong>De beste regio mag de lijst vullen.</strong> Sets hoeven niet meer over het target gespreid te liggen; je krijgt gewoon de beste op volgorde van score. Wel moet elke getoonde set een <em>ander crRNA</em> aanbieden dan de sets erboven: drie sets die 3 nt uit elkaar liggen en hetzelfde crRNA geven zijn formeel drie keuzes maar in de praktijk &eacute;&eacute;n. Dat bepaalt alleen wat als eigen keuze telt; de volgorde blijft puur de LAMP-score.</li>
-              <li><strong>Het getal is uitgesplitst.</strong> Achter de (i) naast de score staat per set welke termen hem opmaken. Die uitsplitsing wordt opnieuw uitgerekend in plaats van onthouden, dus de som is per definitie de getoonde score.</li>
-              <li><strong>F3 en B3 worden per F2/B2-positie vooraf gekozen</strong> (op een testtarget mediaan &eacute;&eacute;n uit 249 kandidaten), op hun eigen kwaliteit en op het gat. Dat kan omdat ze alleen de aanloop van de reactie bepalen: ze verdringen de FIP/BIP-streng bij de start en doen daarna niets meer, vandaar ook hun achtmaal lagere concentratie. De klassieke regel &quot;F3 kouder dan F2&quot; is in 41 gepubliceerde sets zwak (mediaan &minus;0,9 &deg;C aan de F-kant, &minus;0,1 aan de B-kant) en is daarom niet apart ingebouwd; dat F3/B3 ruim onder F1c/B1c liggen zit al in de Tm-banden.</li>
-            </ul>
-            <p class="doetniet">Niet</p>
-            <ul>
-              <li><strong>Geen voorkeur voor het midden van een venster.</strong> Een eerdere versie mikte per primer op het venstermidden met een straf van 1,0 per graad. Daardoor werd een Tm-verschil van 0,1 &deg;C belangrijker dan alle andere criteria bij elkaar: de hele spreiding in LAMP-kwaliteit over alle kandidaten was 0,97 punt, terwijl een primer 2 &deg;C van het midden al 2,0 punt kostte. Geen enkele studie zegt dat het midden beter is dan de rand.</li>
-              <li><strong>Het crRNA telt niet mee in de score.</strong> Dat deed het wel, en zwaar: de crRNA-bonus bewoog ongeveer 5,5 punt tegen 0,97 punt LAMP-kwaliteit, dus de set werd in de praktijk door het crRNA gekozen en niet door de LAMP-criteria.</li>
+              <li>Plak één FASTA-record of platte DNA-tekst. De tool leest meerdere records als één doorlopende sequentie en gebruikt de eerste naam.</li>
+              <li>Laat <b>Van</b> en <b>Tot en met</b> leeg voor de hele sequentie. Beide posities tellen mee. De kaart behoudt de oorspronkelijke nummering.</li>
+              <li>De browser kan na een berekening je instellingen onthouden, ook het zoekbereik. Controleer dit bij een nieuw target. De targetsequentie wordt niet als voorkeur opgeslagen.</li>
             </ul>
           </details>
-
           <details class="cat">
-            <summary>Tm en reactiecondities<span class="cat-gist">nearest-neighbour, vensters schuiven mee met het zout</span></summary>
-            <p class="doet">Wel</p>
+            <summary>Core of Loop<span class="cat-gist">Waar zoekt de tool naar crRNA’s?</span></summary>
             <ul>
-              <li>Nearest-neighbour met de SantaLucia (1998) unified parameters en entropie-gebaseerde zoutcorrectie; gelijk aan Biopython <span class="mono">Tm_NN</span> tot &lt; 0,01 &deg;C bij dezelfde condities.</li>
-              <li>Mg&sup2;&#8314; via [Na&#8314;]eq = [Na&#8314;] + 120&middot;&radic;([Mg&sup2;&#8314;]&minus;[dNTP]). De Tm-vensters zijn geijkt bij 250 nM, 50 mM Na&#8314; en geen Mg&sup2;&#8314;, en schuiven mee als je die condities verandert &mdash; met 8 mM Mg&sup2;&#8314; ruim 10 &deg;C. Zo komen er dezelfde primers uit en horen de getoonde Tm's bij de reactie.</li>
-              <li><strong>Waar NEB iets gemeten heeft, wint die meting van de gepubliceerde praktijk.</strong> Uit hun technical note van 2025 zijn overgenomen: F2&ndash;B2 van 120&ndash;160 bp (daarboven tot 8 minuten trager en minder gevoelig), loop-primers even stabiel als F1c/B1c (sneller en gevoeliger dan een ruimer venster), de eind-&Delta;G over de laatste 6 nt in plaats van 5, en hoogstens drie G's of C's achter elkaar aan het 3'-eind. Hun lengte-advies van 18&ndash;22 nt is <em>niet</em> overgenomen: 23 % van de 302 gepubliceerde primers is langer, want op een AT-rijk target haal je het Tm-venster anders niet.</li>
-              <li><strong>Het crRNA in de core kost amplicon-lengte, en dat is nu zichtbaar.</strong> PAM en protospacer duwen de core naar ~26 nt, en die nt'en zitten allemaal in het F2&ndash;B2 amplicon. Op twee testtargets haalde geen enkele core-kandidaat NEB's 120&ndash;160 bp, terwijl loop-plaatsing dat in 23 tot 37 % van de gevallen wel doet. Dat is geen reden om de optie weg te halen &mdash; LF &eacute;n LB blijven bruikbaar &mdash; maar het is wel de prijs, en die staat nu in de score.</li>
-              <li><strong>Elke primer op zijn eigen concentratie.</strong> FIP/BIP gaan er op 1,6 &micro;M in, LF/LB op 0,4 en F3/B3 op 0,2 &mdash; de 8 : 2 : 1 van NEB en Eiken. Die factor 8 verschuift de Tm met enkele graden, en niet voor iedereen even veel: op een gemeenschappelijke 250 nM rekenen maakt de afstand tussen F3/B3 en FIP/BIP bijna 3 &deg;C vlakker dan hij is. Alle vensters, banden en getoonde Tm's horen bij de werkconcentratie per rol, dus het zijn de Tm's in de buis.</li>
-              <li><strong>De voorkant en de achterkant horen op elkaar te lijken.</strong> NEB: de Tm van F2/B2, F1c/B1c en F3/B3 hoort per paar dicht bij elkaar te liggen. Een absoluut venster vangt dat niet: een F1c op 59,4 en een B1c op 63,2 vallen er allebei in. Over 41 gepubliceerde sets is dat verschil mediaan 1,2 &deg;C en zit maar 1 van de 41 op 3,8 of meer, dus de symmetrie weegt nu apart mee. Het GC-verschil tussen de twee helften niet: daar is 11 procentpunt juist gewoon (17 % van de gepubliceerde sets zit er even ver of verder uit elkaar).</li>
-              <li><strong>De Tm-ladder zit in de score.</strong> F1c en B1c horen boven F2/B2 en ver boven F3/B3 te liggen: de F1c:F1-duplex is de steel van de dumbbell en moet bij 65 &deg;C dicht blijven, terwijl F3/B3 alleen bij de start verdringen. Over 41 gepubliceerde sets ligt F1c bij <strong>41 van de 41</strong> boven F3 (mediaan +7,0 &deg;C) en bij 38 van de 41 boven F2. Een absoluut venster vangt dat niet &mdash; daarbinnen is elke plek even goed, en de vensters overlappen elkaar &mdash; dus de sporten van de ladder worden apart gewogen, telkens met een band die naar beneden straft en naar boven open blijft.</li>
-              <li>De absolute vensters blijven daarom ruim: de gepubliceerde bereiken overlappen echt (F2/B2 loopt tot 64,9 &deg;C en F1c/B1c begint bij 56,7). Vensters versmallen zou gepubliceerde sets afkeuren; de ladder afdwingen doet dat niet.</li>
-              <li><strong>LF en LB tellen nu mee.</strong> Hun Tm, lengte en GC deden dat niet &mdash; alleen of ze er waren. Daardoor kostte een LB onder zijn eigen B2 niets, terwijl maar 7 % van de gepubliceerde sets dat doet.</li>
-              <li>Een lagere reactietemperatuur verruimt het Tm-venster alleen naar beneden en laat de voorkeur op primers van normale lengte staan: de eis is dat primers annealen bij de reactie, niet dat ze er precies op smelten. Boven 65 &deg;C schuift het hele venster wel mee. Zie <em>Reactietemperatuur</em> hieronder voor wat die knop verder nog doet.</li>
-            </ul>
-            <p class="doetniet">Niet</p>
-            <ul>
-              <li>Geen Tm voor FIP en BIP als geheel &mdash; alleen voor de losse delen (F1c, F2, B1c, B2), zoals Primer Explorer dat ook doet.</li>
-              <li>Geen eis op de Tm-spreiding binnen een set, alleen een melding boven 8 &deg;C. De strafterm trekt elke primer naar het midden van zijn venster, waardoor de spreiding normaal rond 4 &deg;C uitkomt tegen een mediaan van 5,9 &deg;C in gepubliceerde sets; de uitschieters komen vrijwel altijd van een loop-primer uit het nood-venster, en die wil je houden.</li>
+              <li><b>Core</b> beperkt de zoekruimte tot het gebied tussen F1c en B1c. De tool kan de ingestelde grenzen van de core aanpassen om ruimte te maken voor het crRNA.</li>
+              <li><b>Loop</b> doorzoekt de twee lussen. Per kandidaat zie je of er overlap is met LF of LB. Zijn er kandidaten in beide lussen, dan kun je er één per lus selecteren.</li>
+              <li>Het <b>gewenste minimum</b> telt gevonden opties per set. Bij een hoger minimum kunnen sets afvallen. Als geen set het minimum haalt, zie je het haalbare aantal in een melding.</li>
             </ul>
           </details>
-
           <details class="cat">
-            <summary>Reactietemperatuur<span class="cat-gist">stuurt de Tm-vensters &eacute;n alle &Delta;G's</span></summary>
-            <p class="doet">Wel</p>
+            <summary>Enzym en crRNA<span class="cat-gist">Welke velden veranderen mee?</span></summary>
             <ul>
-              <li><strong>De knop verandert het ontwerp, ook onder 65 &deg;C.</strong> Hij doet twee dingen tegelijk: de Tm-vensters schuiven mee, en alle &Delta;G-waarden &mdash; dimeren, haarspelden, eindstabiliteit &mdash; worden bij die temperatuur gerekend in plaats van bij 37 &deg;C. Gemeten op het demotarget geeft elke stap van 55 tot 70 &deg;C een andere tophit.</li>
-              <li><strong>Dat was tot voor kort anders.</strong> Toen alle &Delta;G's nog op 37 &deg;C gerekend werden, kwam er onder 65 &deg;C letterlijk hetzelfde ontwerp uit: afkoelen verruimde alleen de ondergrens van het Tm-venster en het optimum bleef staan, dus de volgorde veranderde niet. Die uitleg stond ook op deze pagina en klopt niet meer.</li>
-              <li><strong>De enzymkeuze hangt eraan.</strong> AapCas12b, AacCas12b en BthCas12b zijn actief tot ongeveer 60 &deg;C. Staat de reactie hoger, dan meldt de tool dat een one-pot reactie niet werkt en dat je moet zakken of een twee-staps protocol moet gebruiken. Zonder deze knop is die waarschuwing niet op te lossen.</li>
-            </ul>
-            <p class="doetniet">Niet</p>
-            <ul>
-              <li><strong>Buiten 60&ndash;65 &deg;C zijn de criteria niet geijkt.</strong> De 41 gepubliceerde sets draaien vrijwel allemaal in dat bereik; van de sets waarvan we de temperatuur konden achterhalen zit er &eacute;&eacute;n onder de 60. Daarbuiten schuiven de vensters en banden wel mee, maar niemand heeft nagemeten of dat de goede verschuiving is. Beoordeel zo'n uitkomst extra kritisch.</li>
-              <li>Geen voorspelling van de enzymactiviteit zelf. Dat Bst bij 58 &deg;C langzamer werkt dan bij 65 zit nergens in de score; dit gaat alleen over de primers.</li>
+              <li>Bij een ander enzym vult de tool PAM, PAM-zijde, spacerlengte en scaffold opnieuw in. Het GC-bereik van de spacer blijft staan.</li>
+              <li>Met <b>Zelf instellen</b> behoud je de ingevulde velden. De specifieke voorkeuren en temperatuurmelding van het eerder gekozen enzym gelden dan niet meer.</li>
+              <li>Een lege scaffold betekent dat je alleen de spacer ziet. De getoonde maximumlengte is de lengte van de scaffold plus de langste toegestane spacer.</li>
             </ul>
           </details>
-
           <details class="cat">
-            <summary>&Delta;G van de primereinden<span class="cat-gist">&minus;4,0 kcal/mol, maar alleen waar het eind verlengd wordt</span></summary>
-            <p class="doet">Wel</p>
+            <summary>Temperatuur en Tm<span class="cat-gist">Reactietemperatuur en smelttemperatuur</span></summary>
             <ul>
-              <li>3'-eind &Delta;G37 (laatste 5 nt) &le; &minus;4,0 kcal/mol, dezelfde drempel als Primer Explorer en de NEB-tool, en alleen op de primers waarvan het 3'-eind ook echt verlengd wordt: F3/B3, F2/B2 en LF/LB.</li>
-              <li>Voor F1c/B1c in plaats daarvan het 5'-eind &le; &minus;4,0, want dat eind vormt in FIP/BIP de lus; hun 3'-eind ligt midden in het molecuul en wordt nooit verlengd.</li>
-              <li>Op de 220 gepubliceerde primers met een vrij 3'-eind faalt er precies &eacute;&eacute;n, en op 82 F1c/B1c-primers haalt 100 % de 5'-drempel.</li>
+              <li>De <b>LAMP-reactietemperatuur</b> is je invoer voor de berekening. De <b>Tm</b> is de geschatte smelttemperatuur van een primer of primerdeel. Beide staan in °C.</li>
+              <li>Wijzig je de temperatuur, Na⁺, Mg²⁺, dNTP of de basisconcentratie, dan vult de tool alle Tm-vensters opnieuw in. Handmatige aanpassingen gaan daarbij verloren.</li>
+              <li>De temperatuur beïnvloedt ook de berekende ΔG. Buiten 60–65 °C zijn de criteria minder goed onderbouwd. Een melding over een enzym geldt voor de gekozen instelling in deze tool.</li>
             </ul>
           </details>
-
           <details class="cat">
-            <summary>Dimeren en haarspelden<span class="cat-gist">wegen mee in de LAMP-score, keuren niet af</span></summary>
-            <p class="doet">Wel</p>
+            <summary>Lengte, GC en ΔG<span class="cat-gist">Welke grenzen gebruikt de tool?</span></summary>
             <ul>
-              <li>&Delta;G37 van de best passende uitlijning, met dezelfde nearest-neighbour stapelingsenergie&euml;n als de Tm. Dimeren waar een 3'-eind in zit worden apart gerapporteerd, want die kunnen verlengd worden.</li>
-              <li>Ze worden berekend over de 400 best scorende kandidaten en tellen daar mee in de LAMP-score. Eerder gebeurde dat pas over de handvol sets die overbleven, waardoor een set met een sterke dimeer alsnog bovenaan kon eindigen.</li>
-              <li><strong>Bij 65 &deg;C, niet bij 37.</strong> De gangbare &Delta;G-getallen &mdash; die van NEB, van IDT, en die van ons tot voor kort &mdash; horen bij 37 &deg;C, terwijl de reactie op 65 draait. Per gestapeld basenpaar scheelt dat ~0,6 kcal/mol, dus een dimeer van zes stapelingen is bij 65 &deg;C zo'n 3,6 kcal/mol minder stabiel dan zijn &Delta;G<sub>37</sub>. Alles volgt nu de reactietemperatuur-knop, inclusief de &minus;4,0-drempel van Primer Explorer en NEB: die hoort bij 37 &deg;C en komt bij 65 &deg;C neer op ongeveer &minus;0,9.</li>
-              <li><strong>Een haarspeld aan het 3'-eind weegt zwaarder.</strong> NEB: midden in een primer is hij meestal onschuldig, maar een die het 3'-eind vastzet kan door de polymerase verlengd worden en zichzelf vermenigvuldigen. Die variant weegt drie keer zo zwaar als de sterkste haarspeld in het algemeen.</li>
-              <li><strong>Het aantal structuren telt mee.</strong> NEB zag dat een set met een oplopende basislijn niet &eacute;&eacute;n opvallende structuur had maar er m&eacute;&eacute;r onder &minus;3 en &minus;4 kcal/mol. Haarspelden en dimeeruitlijningen onder &minus;3 worden daarom geteld; gepubliceerde sets zitten op mediaan 1 respectievelijk 10.</li>
-            </ul>
-            <p class="doetniet">Niet</p>
-            <ul>
-              <li>Geen harde afwijzing. Het weegt mee in de LAMP-score zodat schonere sets bovenaan komen: op de drempels die vaak geadviseerd worden (&minus;5 tot &minus;6 kcal/mol) zou ~90 % van de gepubliceerde, werkende sets afvallen. De band loopt vanaf de mediaan van de praktijk (&minus;7,5 kcal/mol voor de ergste 3'-dimeer) tot p5 (&minus;11,4). Naast die ergste telt ook de dimeerlast over alle paren mee, want &eacute;&eacute;n getal zegt te weinig.</li>
-              <li>Het model telt alleen aaneengesloten paringen; bulges, interne loops en mismatch-parameters zitten er niet in.</li>
+              <li><b>Lengte</b> staat in nucleotiden (nt). <b>GC</b> is het percentage G en C. Primers en spacers hebben elk hun eigen GC-bereik. Een smaller bereik kan kandidaten uitsluiten.</li>
+              <li><b>ΔG</b> is hier een berekende energiewaarde in kcal/mol. De bovengrenzen voor de uiteinden zijn ingesteld bij 37 °C en worden omgerekend naar de reactietemperatuur. Bij negatieve getallen is −5 lager dan −4.</li>
+              <li>Bij <b>LF en LB</b> is het Tm-venster een voorkeur. Een uitroepteken betekent dat de tool voor die loopprimer ruimere criteria heeft gebruikt. Dit staat los van de optie om automatisch meer criteria te verruimen.</li>
             </ul>
           </details>
-
           <details class="cat">
-            <summary>Lengte en GC<span class="cat-gist">18&ndash;25 nt, GC 30&ndash;70 %</span></summary>
-            <p class="doet">Wel</p>
+            <summary>Afstanden<span class="cat-gist">Waarom zijn er twee maten voor F2 en F1c?</span></summary>
             <ul>
-              <li>Lengte 18&ndash;25 nt, loop-primers 18&ndash;26. De ondergrens is er voor de specificiteit: een 16-mer komt in een humaan genoom naar verwachting ~1,4 keer voor, een 18-mer 0,09 keer. De bovengrens volgt de praktijk: 23 % van de 302 gepubliceerde primers is langer dan 22 nt, want op een AT-rijk target haal je het Tm-venster anders niet.</li>
-              <li>GC 30&ndash;70 % als venster, met een straf richting 50 %; geen homopolymeer langer dan 4 nt.</li>
+              <li>Het <b>zoekbereik</b> loopt van het begin van F2 tot en met het einde van F1c. De <b>afstand in de set</b> loopt van het begin van F2 tot het begin van F1c. Het verschil is de lengte van F1c.</li>
+              <li>Een <b>tussenruimte</b> telt alleen de posities tussen twee onderdelen. Bij F2–B2 en F3–B3 tellen de genoemde onderdelen zelf mee.</li>
             </ul>
           </details>
-
           <details class="cat">
-            <summary>Afstanden en de core<span class="cat-gist">let op de meetlat bij F2&rarr;F1c</span></summary>
-            <p class="doet">Wel</p>
+            <summary>Aantal sets en criteria<span class="cat-gist">Wat gebeurt er als er weinig sets zijn?</span></summary>
             <ul>
-              <li>Afstands- en Tm-criteria volgen de Primer Explorer-conventies; het F2&ndash;F1c venster is geijkt op 41 gepubliceerde sets.</li>
-              <li><strong>Twee meetlatten.</strong> De literatuurnorm van 40&ndash;60 nt loopt van het 5'-eind van F2 tot het 5'-eind van de F1c-<em>regio</em> op het template; wij rekenen intern tot het verre eind van F1c, en dan is hetzelfde criterium 55&ndash;90 nt. De score stuurt op de literatuurmaat (vrij 41&ndash;54 nt, rand 40 en 60), de interne maat begrenst alleen de zoekruimte. Per set staan beide getallen, met een driehoekje zodra een maat buiten de gepubliceerde praktijk valt.</li>
-              <li><strong>Twee plekken voor het crRNA, niet drie.</strong> In de core, of in een loop over de loop-primer heen. Een derde optie &mdash; naast de loop-primer, met beide primers behouden &mdash; is vervallen: om ze naast elkaar te laten passen liep de loop op tot 75&ndash;83 nt van 5'-eind tot 5'-eind, tegen de 40&ndash;60 nt van Eiken en een p95 van 60 in 41 gepubliceerde sets, en ze gaf daarbij de minste crRNA-plekken van de drie.</li>
-              <li><strong>Je kunt reserve-crRNA&#39;s eisen.</strong> Met <em>Minimaal aantal crRNA-opties per set</em> vallen sets af die er te weinig hebben, zodat je niet met &eacute;&eacute;n kandidaat achterblijft als die nat niet werkt. De core groeit daarvoor zo nodig, maar alleen waar het nodig is. Lukt het gevraagde aantal nergens, dan zakt het programma terug en meldt dat.</li>
-              <li><strong>De core volgt de gepubliceerde praktijk.</strong> Over 41 sets is de core tussen F1c en B1c mediaan 8 nt, p75 12, p95 28 en maximaal 32; 28 van de 41 zitten op &le; 10 nt. Tot 12 nt kost hij niets, op 28 nt kost hij een punt en daarboven loopt hij door. Kies je het crRNA in de core, dan dwingt de vloer je naar ongeveer 26 nt en kost dat dus ook ongeveer een punt &mdash; dat is geen boete maar een eerlijke prijs, want het is een echte afwijking van wat werkt.</li>
-            </ul>
-            <p class="doetniet">Niet</p>
-            <ul>
-              <li><strong>Geen onderbouwing dat een kortere core sneller amplificeert.</strong> Er bestaat geen studie die de F1c&ndash;B1c afstand tegen amplificatiesnelheid meet, en de NEB-tool staat er 0&ndash;100 nt toe. De grens van 32 nt komt van wat mensen publiceren, niet van een meting. Een eerdere versie van deze tekst beweerde dat de core in de dumbbell-steel zit en dat een langere steel de amplificatie vertraagt &mdash; dat klopt niet: de steel is de F1c:F1-duplex, dus de F1c-primer zelf, en de core is het enkelstrengs stuk tussen de twee haarspelden.</li>
+              <li><b>Aantal sets</b> begrenst de lijst. De tool geeft voorrang aan sets met verschillende crRNA-posities. Een positie kan terugkomen als er weinig alternatieven zijn.</li>
+              <li><b>Automatisch verruimen</b> laat de tool opnieuw zoeken met aangepaste criteria als de eerste zoekronde geen sets oplevert. De melding bij de resultaten vermeldt wat er is aangepast.</li>
+              <li>Ook met <b>Nee</b> kan het aantal crRNA-opties lager zijn dan gevraagd. De toelichting bij de resultaten maakt onderscheid tussen deze twee situaties.</li>
             </ul>
           </details>
-
           <details class="cat">
-            <summary>Keuze van het crRNA<span class="cat-gist">sorteert het ongunstige weg, voorspelt geen activiteit</span></summary>
-            <p class="doet">Wel</p>
+            <summary>Scores en controles<span class="cat-gist">Lees de twee scores in tegengestelde richting</span></summary>
             <ul>
-              <li>De spacer mag niet paren met het crRNA-scaffold. Cas12a heeft de pseudoknoop van zijn direct repeat nodig om een werkend complex te vormen, en elk stuk RNA dat daarmee kan paren verstoort dat &mdash; de spacer zelf inbegrepen (Creutzburg et al., NAR 2020). Paring van meer dan 4 nt met de PAM-proximale seed (positie 1&ndash;6) keurt een plek af; paring verderop wordt gestraft. Bij een Cas12b-sgRNA van 91 nt wordt alleen gestraft, want dat bewijs gaat over de korte Cas12a-repeat.</li>
-              <li>De PAM-voorkeur komt van het enzym en geldt alleen waar het filter ruimer is dan de voorkeur: bij een filter van TTTV valt er niets te verkiezen, bij NTTN is TTTV de voorkeur, en bij het TTN-filter van Cas12b is ATTN de voorkeur &mdash; de gepubliceerde PAM van de zusterorthologen BthCas12b en BhCas12b v4. Die voorkeur kijkt een base verder naar 5' dan het filter afdwingt.</li>
-            </ul>
-            <p class="doetniet">Niet</p>
-            <ul>
-              <li><strong>De score is geen activiteitsvoorspelling.</strong> Bij Cas12a kan &eacute;&eacute;n base het verschil maken tussen niets en volledige activiteit, en dat effect hangt af van de omringende basen: in Creutzburg et al. gaf spacer Sp8 0 % terwijl Sp12 tot de snelste hoorde, bij vier basen verschil. Niemand kan dat voorspellen. Bestel twee of drie kandidaten en vergelijk ze nat.</li>
-              <li>Geen RNA-vouwing. Of de spacer met het scaffold kan paren wordt geschat met aaneengesloten Watson-Crick-paring, niet met een partitiefunctie; basenparings-kansen en vouwenergie&euml;n zitten er niet in.</li>
-              <li>Geen PAM-variant wordt uitgesloten. Er bestaat een rapport dat CTT*, GTTA, GTTC en *TTT zwak of inactief noemt voor AacCas12b en AapCas12b, maar dat was hier niet op het primaire artikel na te kijken.</li>
+              <li><b>LAMP-score</b> rangschikt de sets van laag naar hoog. Bij <b>Setdetails</b> zie je via de infoknop welke kenmerken bijdragen aan de score.</li>
+              <li><b>crRNA-score</b> rangschikt kandidaten binnen een set van hoog naar laag. Deze score telt niet mee in de LAMP-score. Een score voorspelt geen slagingspercentage.</li>
+              <li>Bij <b>Oligo’s</b> zie je per rij de details. Controles op setniveau gaan onder meer over dimeren en haarspelden. Deze tellen mee in de LAMP-score. Een waarschuwing sluit een set niet automatisch uit.</li>
             </ul>
           </details>
-
           <details class="cat">
-            <summary>Specificiteit en het target<span class="cat-gist">hier zit de grootste leegte</span></summary>
-            <p class="doetniet">Niet</p>
+            <summary>Kaart, selectie en export<span class="cat-gist">Welke gegevens kopieer je?</span></summary>
             <ul>
-              <li>Geen specificiteitscheck: er wordt niet tegen een genoom geBLAST. Controleer primers en crRNA zelf op off-targets. De lengtevloer van 18 nt is de enige benadering die erin zit.</li>
-              <li>Geen specificiteitscheck op het crRNA zelf. Een protospacer die elders in de achtergrond voorkomt wordt niet opgemerkt.</li>
-              <li>Geen secundaire structuur van het target. De literatuur raadt aan sterk gevouwen regio's te vermijden; hier wordt alleen naar de primers zelf gekeken.</li>
+              <li>De kaart volgt je selectie. <b>Details</b> opent de toelichting zonder je keuze te veranderen. LoopF en LoopB herken je op alle tabbladen aan hun eigen kleur en symbool.</li>
+              <li>De <b>oligotabel</b> bevat de beschikbare primers en de geselecteerde crRNA’s van de geopende set. Een overlapmelding verwijdert geen rij uit de tabel.</li>
+              <li><b>JSON</b> bevat de selectie en gegevens van de eerste tien kandidaten, plus eventuele geselecteerde kandidaten buiten die tien.</li>
             </ul>
           </details>
-
           <details class="cat">
-            <summary>Status van de tool<span class="cat-gist">designhulpmiddel, niet nat gevalideerd</span></summary>
-            <p class="doet">Wel</p>
+            <summary>Specificiteit en validatie<span class="cat-gist">Wat blijft onzeker?</span></summary>
             <ul>
-              <li>Deze pagina rekent met dezelfde code als de Python-versie; de uitkomsten zijn op alle testscenario's identiek.</li>
-              <li>De criteria zijn geijkt op 41 gepubliceerde LAMP-sets, waarvan er nu 25 volledig aan alle criteria voldoen.</li>
-            </ul>
-            <p class="doetniet">Niet</p>
-            <ul>
-              <li>Niet nat gevalideerd. Dit is een designhulpmiddel, geen garantie dat een set werkt.</li>
+              <li>De tool beoordeelt alleen het gekozen zoekbereik. Er is <b>geen automatische specificiteitscontrole</b> tegen andere sequenties of externe databanken.</li>
+              <li>De ontwerpcriteria zijn vergeleken met 41 gepubliceerde sets. Die vergelijking zegt niet hoe vaak nieuwe ontwerpen werken.</li>
+              <li>De webapp rekent in JavaScript. Vergelijkingen met de Python-versie zijn softwarecontroles. De tool is <b>niet experimenteel gevalideerd</b>.</li>
             </ul>
           </details>
-
         </div>
       </footer>
   </dialog>
@@ -774,20 +705,22 @@ details.cat > ul { margin: 0 0 8px; }
         <details class="group" id="section-target" open>
           <summary><svg class="setting-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3c0 10 14 8 14 18M19 3c0 10-14 8-14 18M6 6h12M9 10h6M9 14h6M6 18h12"/></svg>Target</summary>
 
-        <label for="seq">Sequentie (FASTA of platte DNA-tekst)</label>
+        <label for="seq">Eén sequentie (FASTA of platte DNA-tekst)</label>
         <textarea id="seq" spellcheck="false" placeholder="&gt;mijn_target&#10;ACGTACGT..."></textarea>
         <div class="seqmeta" id="seqmeta"></div>
+        <div class="note warn" id="record-note" role="status" hidden>Meerdere FASTA-records. De tool voegt ze samen onder de eerste naam. Plak één record per keer.</div>
 
         <div class="row two">
           <div>
-            <label for="from">Zoek vanaf (nt)</label>
+            <label for="from">Van (nt)<button type="button" class="infobtn" data-info="uitleg-range" aria-label="Uitleg over het zoekbereik" aria-expanded="false" aria-controls="uitleg-range" title="Uitleg over het zoekbereik">i</button></label>
             <input type="number" id="from" min="1" step="1" placeholder="1">
           </div>
           <div>
-            <label for="to">Zoek tot en met</label>
+            <label for="to">Tot en met (nt)</label>
             <input type="number" id="to" min="1" step="1" placeholder="eind">
           </div>
         </div>
+        <div class="infotext" id="uitleg-range" hidden>Laat beide velden leeg om de hele sequentie te doorzoeken. Met een bereik beperk je de zoekopdracht. De eerste positie is 1. De browser onthoudt dit bereik na een berekening.</div>
         </details>
 
         <details class="group" id="section-placement" open>
@@ -812,7 +745,7 @@ details.cat > ul { margin: 0 0 8px; }
                   <use href="#hairpins"/>
                   <path d="M47 21Q66 29 85 21" fill="none" stroke="var(--c-cr)" stroke-width="4.5" stroke-linecap="round"/>
                 </svg>
-                <span>LF en LB primers</span>
+                <span>Buiten LF en LB</span>
               </label>
               <button type="button" class="infobtn" data-info="uitleg-core" aria-label="Uitleg Core" aria-expanded="false" aria-controls="uitleg-core" title="Uitleg Core">i</button>
             </div>
@@ -824,22 +757,22 @@ details.cat > ul { margin: 0 0 8px; }
                   <use href="#hairpins"/>
                   <path d="M114 31C123 34 130 25 130 17S123 0 114 3" fill="none" stroke="var(--c-cr)" stroke-width="4.5" stroke-linecap="round"/>
                 </svg>
-                <span>LF of LB primer</span>
+                <span>Kan LF of LB overlappen</span>
               </label>
               <button type="button" class="infobtn" data-info="uitleg-replace" aria-label="Uitleg Loop" aria-expanded="false" aria-controls="uitleg-replace" title="Uitleg Loop">i</button>
             </div>
           </div>
-          <div class="infotext" id="uitleg-core" hidden><span>In de core <span class="hint">&mdash; LF en LB blijven bruikbaar</span></span><br>De core tussen F1c en B1c moet groot genoeg zijn voor PAM en spacer, dus hier wordt een ondergrens van ongeveer 26 nt afgedwongen. Daar bindt geen enkele primer, dus LF en LB blijven allebei bruikbaar. De prijs is echt: gepubliceerde sets hebben een core van mediaan 8 nt en maximaal 32, dus een core van 26 kost je ongeveer een strafpunt in de LAMP-score. Boven 28 nt loopt dat verder op. Wil je een set die volledig binnen de gepubliceerde praktijk valt, kies dan het crRNA in een lus.</div>
-          <div class="infotext" id="uitleg-replace" hidden><span>In een loop, primer vervalt <span class="hint">&mdash; kortste amplicon</span></span><br>Het crRNA ligt over LF of LB heen, dus die ene loop-primer laat je weg. De core hoeft niet te groeien, wat het kortste amplicon oplevert &mdash; en korter amplificeert sneller. De prijs: je levert een loop-primer in, en het crRNA ligt naast de plek waar FIP of BIP elke ronde opnieuw aanhecht.</div>
+          <div class="infotext" id="uitleg-core" hidden>De tool zoekt tussen F1c en B1c. Zo ligt het crRNA buiten de loopprimers LF en LB. De tool kan het ingestelde bereik van de core hiervoor aanpassen.</div>
+          <div class="infotext" id="uitleg-replace" hidden>De tool zoekt in LoopF en LoopB. Per kandidaat zie je of er overlap is met LF of LB. Zijn beide groepen beschikbaar, dan kun je per groep één crRNA kiezen.</div>
         </fieldset>
 
         <div class="row">
           <div>
-            <label for="minsites">Minimaal aantal crRNA-opties per set<button type="button" class="infobtn" data-info="uitleg-minsites" aria-expanded="false" aria-controls="uitleg-minsites" title="uitleg">i</button></label>
+            <label for="minsites">crRNA-opties per set (gewenst minimum)<button type="button" class="infobtn" data-info="uitleg-minsites" aria-expanded="false" aria-controls="uitleg-minsites" aria-label="Uitleg over het gewenste minimum" title="Uitleg over het gewenste minimum">i</button></label>
             <input type="number" id="minsites" value="1" min="1" max="8" step="1" style="max-width:110px">
           </div>
         </div>
-        <div class="infotext" id="uitleg-minsites" hidden>Een set met maar &eacute;&eacute;n bruikbare crRNA-plek is kwetsbaar: werkt dat ene crRNA nat niet, dan kun je de hele set weggooien. Zet dit hoger en je ziet alleen sets met minstens zoveel plekken. Het is een <em>filter</em>, geen voorkeur: het LAMP-ontwerp verandert er niet door en de volgorde van de sets ook niet &mdash; er vallen alleen sets af. Je ruilt dus LAMP-kwaliteit in voor reserve, en je ziet precies hoeveel aan de score. Lukt het gevraagde aantal nergens, dan zakt het programma terug en meldt dat.</div>
+        <div class="infotext" id="uitleg-minsites" hidden>Wil je meer keuze binnen een set, dan kunnen er minder sets overblijven. Als geen set het minimum haalt, zie je hoeveel opties wel haalbaar zijn.</div>
         </details>
 
         <details class="group" id="section-crispr" open>
@@ -847,7 +780,7 @@ details.cat > ul { margin: 0 0 8px; }
 
         <div class="row">
           <div>
-            <label for="enzyme">Enzym<button type="button" class="infobtn" data-info="enznote" aria-expanded="false" aria-controls="enznote" title="uitleg">i</button></label>
+            <label for="enzyme">Enzym<button type="button" class="infobtn" data-info="enznote" aria-expanded="false" aria-controls="enznote" aria-label="Uitleg over de enzymkeuze" title="Uitleg over de enzymkeuze">i</button></label>
             <select id="enzyme"></select>
           </div>
         </div>
@@ -855,39 +788,43 @@ details.cat > ul { margin: 0 0 8px; }
 
         <details id="crispr-advanced">
           <summary>Geavanceerde CRISPR-instellingen</summary>
+          <div class="hintline field-note">Pas je de PAM, PAM-zijde of spacerlengte aan, dan kiest het enzymmenu <b>Zelf instellen</b>.</div>
           <div class="row three">
             <div>
-              <label for="pam">PAM (IUPAC)</label>
+              <label for="pam">PAM<button type="button" class="infobtn" data-info="uitleg-pam" aria-label="Uitleg over PAM en PAM-zijde" aria-expanded="false" aria-controls="uitleg-pam" title="Uitleg over PAM en PAM-zijde">i</button></label>
               <input type="text" id="pam" value="NTTN" spellcheck="false">
             </div>
             <div>
               <label for="pamside">PAM-zijde</label>
               <select id="pamside">
-                <option value="5">5' (Cas12a)</option>
-                <option value="3">3' (Cas9)</option>
+                <option value="5">5′</option>
+                <option value="3">3′</option>
               </select>
             </div>
             <div>
-              <label for="crgc">crRNA GC%</label>
+              <label for="crgc">GC (%)<button type="button" class="infobtn" data-info="uitleg-spacer" aria-label="Uitleg over het GC-bereik en de spacerlengte" aria-expanded="false" aria-controls="uitleg-spacer" title="Uitleg over het GC-bereik en de spacerlengte">i</button></label>
               <input type="text" id="crgc" value="25-70" spellcheck="false">
             </div>
           </div>
+          <div class="infotext" id="uitleg-pam" hidden>De PAM is een patroon in IUPAC-code. De tool telt alleen posities mee met dit patroon aan de gekozen zijde van de doelplaats.</div>
+          <div class="infotext" id="uitleg-spacer" hidden>Het GC-percentage en de lengte gelden voor de spacer. Met een smaller bereik komen minder kandidaten in aanmerking. De scaffold telt hier niet mee.</div>
           <div class="row two">
             <div>
-              <label for="spmin">Spacer min (nt)</label>
+              <label for="spmin">Spacer vanaf (nt)</label>
               <input type="number" id="spmin" value="20" min="15" max="30">
             </div>
             <div>
-              <label for="spmax">Spacer max (nt)</label>
+              <label for="spmax">Spacer t/m (nt)</label>
               <input type="number" id="spmax" value="23" min="15" max="30">
             </div>
           </div>
 
           <div class="row">
             <div>
-              <label for="scaffold">crRNA-scaffold &mdash; komt 5' van de spacer</label>
-              <textarea id="scaffold" class="mini" spellcheck="false" placeholder="leeg = alleen de spacer tonen"></textarea>
-              <div class="hintline" id="scaffoldlen"></div>
+              <label for="scaffold">crRNA-scaffold (5′)<button type="button" class="infobtn" data-info="uitleg-scaffold" aria-label="Uitleg over de scaffold" aria-expanded="false" aria-controls="uitleg-scaffold" title="Uitleg over de scaffold">i</button></label>
+              <textarea id="scaffold" class="mini" spellcheck="false" placeholder="Leeg voor alleen de spacer"></textarea>
+              <div class="hintline" id="scaffoldlen" aria-live="polite"></div>
+              <div class="infotext" id="uitleg-scaffold" hidden>De tool toont de scaffold vóór de spacer. Laat je dit veld leeg, dan zie je in de resultaten en de tabel alleen de spacer.</div>
             </div>
           </div>
         </details>
@@ -900,8 +837,8 @@ details.cat > ul { margin: 0 0 8px; }
             <input type="number" id="reactemp" value="65" min="45" max="75" step="1"><span>°C</span>
             <button type="button" class="infobtn" data-info="uitleg-temp" aria-label="Uitleg reactietemperatuur en Tm-vensters" aria-expanded="false" aria-controls="uitleg-temp" title="Uitleg reactietemperatuur en Tm-vensters">i</button>
           </div>
-          <div class="hintline" id="temp-note" role="status" hidden>Tm-vensters en ΔG aangepast. Zie ⓘ voor uitleg.</div>
-          <div class="infotext" id="uitleg-temp" hidden><div class="hintline" id="tmhint" aria-live="polite"></div>Deze knop stuurt twee dingen tegelijk: de Tm-vensters schuiven mee, &eacute;n alle &Delta;G-waarden (dimeren, haarspelden, eindstabiliteit) worden bij deze temperatuur gerekend in plaats van bij 37 &deg;C. Je krijgt dus een ander ontwerp dan bij 65 &deg;C &mdash; op het demotarget geeft elke stap van 55 tot 70 &deg;C een andere tophit. Relevant als je Cas12b in &eacute;&eacute;n pot wilt draaien: die enzymen houden het boven ~60 &deg;C niet. Buiten 60&ndash;65 &deg;C zijn de criteria niet geijkt; zie <em>Reactietemperatuur</em> onderaan.</div>
+          <div class="hintline" id="temp-note" role="status" hidden>De temperatuur ligt buiten het referentiebereik van 60–65 °C.</div>
+          <div class="infotext" id="uitleg-temp" hidden>De reactietemperatuur beïnvloedt de Tm-vensters en de berekende ΔG. Een wijziging vervangt handmatig ingevulde Tm-vensters. Tm is de geschatte smelttemperatuur.<div class="hintline" id="tmhint" aria-live="polite"></div></div>
         </details>
 
         <details class="group" id="section-results" open>
@@ -909,27 +846,28 @@ details.cat > ul { margin: 0 0 8px; }
           <div class="setting-value">
             <label for="top" class="sr">Aantal sets</label>
             <input type="number" id="top" value="3" min="1" max="20">
-            <button type="button" class="infobtn" data-info="uitleg-loops" aria-label="Uitleg over LF en LB" aria-expanded="false" aria-controls="uitleg-loops" title="Uitleg over LF en LB">i</button>
+            <button type="button" class="infobtn" data-info="uitleg-top" aria-label="Uitleg over het aantal sets" aria-expanded="false" aria-controls="uitleg-top" title="Uitleg over het aantal sets">i</button>
           </div>
-          <div class="infotext" id="uitleg-loops" hidden><strong>LF en LB passen er in de regel allebei in</strong><br>Hier zit een eenheid-verschil dat makkelijk verwarring geeft. De literatuur meet deze afstand van het 5'-eind van F2 tot het 5'-eind van F1c, en houdt daar 40&ndash;60 nt aan; in 41 gepubliceerde sets is dat p5 40, mediaan 45, p95 60. Wij rekenen intern tot het <em>verre</em> eind van F1c, dus daar komt de lengte van F1c bij: hetzelfde criterium wordt dan 55&ndash;90 nt (gepubliceerd p5&ndash;p95: 59&ndash;85). Het is dus dezelfde norm op een andere meetlat, en daar blijft vanzelf 20&ndash;45 nt loop-ruimte over. Per set zie je beide getallen staan.</div>
+          <div class="infotext" id="uitleg-top" hidden>Dit is het maximale aantal sets dat je ziet. Zijn er minder sets beschikbaar, dan is de lijst korter. Het aantal crRNA-opties per set stel je apart in.</div>
         </details>
 
         <details class="adv" id="adv">
           <summary>Criteria en condities</summary>
 
-          <div class="subhead">Tm-vensters (&deg;C)</div>
-          <div class="hintline" style="margin:-3px 0 8px">Deze schuiven mee met de LAMP-temperatuur. Pas je ze hier met de hand aan, dan blijft die aanpassing staan tot je de temperatuur wijzigt.</div>
+          <div class="subhead">Tm-vensters (°C)<button type="button" class="infobtn" data-info="uitleg-tm" aria-label="Uitleg over de Tm-vensters" aria-expanded="false" aria-controls="uitleg-tm" title="Uitleg over de Tm-vensters">i</button></div>
+          <div class="infotext" id="uitleg-tm" hidden>Elk venster geeft het bereik voor de berekende smelttemperatuur van een primer of primerdeel. Voor LF en LB is dit een voorkeur. Een uitroepteken wijst op ruimere zoekcriteria voor die loopprimer.</div>
+          <div class="hintline field-note">Wijzig je de temperatuur of de reactiecondities, dan vervangt de tool je handmatige Tm-vensters.</div>
           <div class="row three">
             <div><label for="tmouter">F3 / B3</label><input type="text" id="tmouter"></div>
             <div><label for="tmmid">F2 / B2</label><input type="text" id="tmmid"></div>
             <div><label for="tminner">F1c / B1c</label><input type="text" id="tminner"></div>
           </div>
-          <div class="row two">
-            <div><label for="tmloop">LF / LB (ideaal)</label><input type="text" id="tmloop"></div>
-            <div><label for="gc">Primer GC%</label><input type="text" id="gc"></div>
+          <div class="row">
+            <div><label for="tmloop">LF / LB (voorkeur)</label><input type="text" id="tmloop"></div>
           </div>
 
-          <div class="subhead">Lengtes (nt)</div>
+          <div class="subhead">Lengte (nt) en GC (%)<button type="button" class="infobtn" data-info="uitleg-length" aria-label="Uitleg over de primerlengte" aria-expanded="false" aria-controls="uitleg-length" title="Uitleg over de primerlengte">i</button></div>
+          <div class="infotext" id="uitleg-length" hidden>Vul per groep een minimum en maximum in, gescheiden door een streepje. Een smaller bereik laat minder lengtes toe. Bij FIP en BIP gelden de grenzen per onderdeel.</div>
           <div class="row three">
             <div><label for="lenouter">F3 / B3</label><input type="text" id="lenouter"></div>
             <div><label for="lenmid">F2 / B2</label><input type="text" id="lenmid"></div>
@@ -937,45 +875,52 @@ details.cat > ul { margin: 0 0 8px; }
           </div>
           <div class="row two">
             <div><label for="lenloop">LF / LB</label><input type="text" id="lenloop"></div>
-            <div><label for="dgend">3'-eind &Delta;G max</label><input type="number" id="dgend" step="0.5"></div>
+            <div><label for="gc">GC primers (%)<button type="button" class="infobtn" data-info="uitleg-gc" aria-label="Uitleg over het GC-percentage van primers" aria-expanded="false" aria-controls="uitleg-gc" title="Uitleg over het GC-percentage van primers">i</button></label><input type="text" id="gc"></div>
           </div>
+          <div class="infotext" id="uitleg-gc" hidden>Dit bereik begrenst het aandeel G en C in de primers. Het GC-bereik voor de spacer staat apart bij CRISPR.</div>
+          <div class="subhead">Maximale ΔG (kcal/mol)<button type="button" class="infobtn" data-info="uitleg-dg" aria-label="Uitleg over de maximale ΔG" aria-expanded="false" aria-controls="uitleg-dg" title="Uitleg over de maximale ΔG">i</button></div>
+          <div class="infotext" id="uitleg-dg" hidden>De tool rekent de grenzen van 37 °C om naar de reactietemperatuur. Een meer negatieve grens is strenger. Voor F1c en B1c geldt de 5′-grens.</div>
           <div class="row two">
-            <div><label for="dgend5">5'-eind &Delta;G max (F1c/B1c)<button type="button" class="infobtn" data-info="uitleg-dg5" aria-expanded="false" aria-controls="uitleg-dg5" title="uitleg">i</button></label><input type="number" id="dgend5" step="0.5"></div>
-            <div></div>
+            <div><label for="dgend">3′-uiteinde</label><input type="number" id="dgend" step="0.5"></div>
+            <div><label for="dgend5">5′ van F1c / B1c</label><input type="number" id="dgend5" step="0.5"></div>
           </div>
-          <div class="infotext" id="uitleg-dg5" hidden>Het 5'-eind van F1c en B1c wordt in FIP en BIP het eind dat de lus vormt, dus daar telt stabiliteit. Bij de andere primers is het 3'-eind het eind dat verlengd wordt, en dat staat hierboven. Primer Explorer en de NEB-tool hanteren hier &minus;4,0; op 82 gepubliceerde F1c/B1c-primers haalt 100% die drempel, dus hij kost geen enkele werkende set. Hij keurt wel 3 tot 6% van de kandidaten af die de zoeker anders zou overwegen.</div>
 
-          <div class="subhead">Afstanden (nt)</div>
+          <div class="subhead">Afstanden (nt)<button type="button" class="infobtn" data-info="uitleg-dist" aria-label="Uitleg over de afstanden" aria-expanded="false" aria-controls="uitleg-dist" title="Uitleg over de afstanden">i</button></div>
+          <div class="infotext" id="uitleg-dist" hidden>De grenzen bepalen hoeveel ruimte de onderdelen mogen innemen. F2–F1c telt hier heel F1c mee. Bij Setdetails staat ook de afstand tot het begin van F1c. De tussenruimte F3–F2 telt beide primers zelf niet mee.</div>
           <div class="row two">
-            <div><label for="f2f1">F2 &rarr; F1c</label><input type="text" id="f2f1"></div>
-            <div><label for="gapf3">gat F3 &rarr; F2</label><input type="text" id="gapf3"></div>
+            <div><label for="f2f1">F2 t/m F1c</label><input type="text" id="f2f1"></div>
+            <div><label for="gapf3">Tussen F3 en F2</label><input type="text" id="gapf3"></div>
           </div>
           <div class="row three">
-            <div><label for="amp">F2 &rarr; B2</label><input type="text" id="amp"></div>
-            <div><label for="core">core F1c&ndash;B1c</label><input type="text" id="core"></div>
-            <div><label for="maxf3b3">F3 &rarr; B3 max</label><input type="number" id="maxf3b3"></div>
+            <div><label for="amp">F2 t/m B2</label><input type="text" id="amp"></div>
+            <div><label for="core">Core F1c–B1c</label><input type="text" id="core"></div>
+            <div><label for="maxf3b3">F3–B3 max.</label><input type="number" id="maxf3b3"></div>
           </div>
 
-          <div class="subhead">Condities voor de Tm-berekening</div>
-          <div class="infotext" id="uitleg-dnac" hidden>Primers zitten niet in gelijke hoeveelheden in de reactie. De standaardverhouding van NEB en Eiken is <b>8 : 2 : 1</b> &mdash; FIP/BIP 1,6 &micro;M, LF/LB 0,4 &micro;M, F3/B3 0,2 &micro;M &mdash; omdat ze verschillend werk doen: FIP/BIP drijven elke ronde, loop-primers versnellen, en F3/B3 verdringen alleen bij de start. Die factor 8 verschuift de Tm met enkele graden, dus elke primer wordt hier op <b>zijn eigen</b> werkconcentratie gerekend: dit veld is de basis (250 nM) waar FIP/BIP 6,4&times;, LF/LB 1,6&times; en F3/B3 0,8&times; van afgeleid worden. Alle getoonde Tm's en alle vensters horen daarbij, dus ze zijn de Tm in de buis. Eerder rekende de tool elke primer op 250 nM, wat de ladder tussen F3/B3 en FIP/BIP ongeveer 3 &deg;C vlakker maakte dan hij is.</div>
+          <div class="subhead">Reactiecondities<button type="button" class="infobtn" data-info="uitleg-salts" aria-label="Uitleg over de reactiecondities" aria-expanded="false" aria-controls="uitleg-salts" title="Uitleg over de reactiecondities">i</button></div>
+          <div class="infotext" id="uitleg-salts" hidden>Na⁺, Mg²⁺ en dNTP tellen mee in de correctie van de geschatte Tm. De tool berekent de Tm-vensters opnieuw zodra je een van deze velden wijzigt.</div>
           <div class="row three">
             <div><label for="na">Na&#8314; (mM)</label><input type="number" id="na" step="5"></div>
             <div><label for="mg">Mg&sup2;&#8314; (mM)</label><input type="number" id="mg" step="1"></div>
             <div><label for="dntp">dNTP (mM)</label><input type="number" id="dntp" step="0.2"></div>
           </div>
-          <div class="row two">
-            <div><label for="dnac">Basisconcentratie (nM)<button type="button" class="infobtn" data-info="uitleg-dnac" aria-expanded="false" aria-controls="uitleg-dnac" title="uitleg">i</button></label><input type="number" id="dnac" step="50"></div>
+          <div class="row">
+            <div><label for="dnac">Basisconcentratie (nM)<button type="button" class="infobtn" data-info="uitleg-dnac" aria-expanded="false" aria-controls="uitleg-dnac" aria-label="Uitleg over de basisconcentratie" title="Uitleg over de basisconcentratie">i</button></label><input type="number" id="dnac" step="50"></div>
+          </div>
+          <div class="infotext" id="uitleg-dnac" hidden>De tool leidt uit deze basiswaarde een aparte concentratie per primergroep af. Een wijziging beïnvloedt de berekende Tm en vult de Tm-vensters opnieuw in.</div>
+          <div class="row">
             <div>
-              <label for="relax">Eisen verruimen als niets past</label>
+              <label for="relax">Criteria automatisch verruimen<button type="button" class="infobtn" data-info="uitleg-relax" aria-label="Uitleg over het verruimen van de criteria" aria-expanded="false" aria-controls="uitleg-relax" title="Uitleg over het verruimen van de criteria">i</button></label>
               <select id="relax">
-                <option value="1" selected>ja, en melden</option>
-                <option value="0">nee, strikt blijven</option>
+                <option value="1" selected>Ja, als er geen sets zijn</option>
+                <option value="0">Nee</option>
               </select>
+              <div class="infotext" id="uitleg-relax" hidden>Met <b>Ja</b> zoekt de tool bij nul sets opnieuw met aangepaste criteria. Je ziet dan wat er is gewijzigd. Met <b>Nee</b> vervalt die extra zoekronde. In beide gevallen zijn minder crRNA-opties mogelijk dan gevraagd.</div>
             </div>
           </div>
         </details>
 
-        <button type="button" class="mini" id="btn-reset">Instellingen terug naar standaard</button>
+        <button type="button" class="mini" id="btn-reset">Standaardinstellingen herstellen</button>
         <div class="run"><button type="submit" class="primary" id="btn-run">Ontwerp primers</button></div>
       </div>
     </form>
@@ -988,11 +933,13 @@ details.cat > ul { margin: 0 0 8px; }
         <button id="density" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h16M4 20h16"/></svg>Compact</button>
         <button id="toggle" title="Instellingen inklappen" aria-expanded="true" aria-controls="form"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg><span>Focusmodus</span></button>
       </div>
+      <div class="note warn" id="outdated" role="status" hidden>Invoer gewijzigd. De resultaten en kopieerknoppen horen nog bij de vorige berekening.</div>
       <div class="notes" id="notes" role="status"></div>
       <div class="factbar" id="facts" hidden></div>
+      <div class="hintline scope-note" id="limits" hidden>Geen automatische specificiteitscontrole. De tool is niet experimenteel gevalideerd.</div>
       <div id="results"><div class="panel"><div class="empty welcome"><h2>LAMP crRNA Designer</h2>
-      <p class="tagline">Ontwerpt LAMP-primersets (F3, FIP, BIP, B3, LF, LB) en zoekt daarbinnen een crRNA-plek met de opgegeven PAM. Standaard komt het crRNA in de core tussen F1c en B1c, zodat LF en LB beide bruikbaar blijven.</p>
-      <p>Plak een target van minstens ~250 nt in het veld <b>Sequentie</b> en klik op <b>Ontwerp primers</b>.<br>Of klik op <b>Voorbeeld laden</b> om het met een synthetisch testfragment te zien werken.</p>
+      <p class="tagline">Vergelijk LAMP-primersets en bekijk waar de crRNA’s op je target liggen.</p>
+      <p>Plak één sequentie bij <b>Target</b> en kies <b>Ontwerp primers</b>.<br>Met <b>Voorbeeld laden</b> verken je de tool met een synthetische sequentie.</p>
       <div class="btnrow">
         <button id="start" type="button">Naar instellingen</button>
         <button id="example" type="button">Voorbeeld laden</button>
@@ -1003,7 +950,7 @@ details.cat > ul { margin: 0 0 8px; }
 </div>
 
 <script src="layout.js"></script>
-<script src="workspace.js?v=dual-selection"></script>
+<script src="workspace.js?v=uitleg"></script>
 <script>
 (function () {
   'use strict';
@@ -1135,11 +1082,10 @@ details.cat > ul { margin: 0 0 8px; }
   }
 
   function updateTmHint() {
-    $('temp-note').hidden = !(reactionTemp() < 65);
-    $('tmhint').innerHTML = 'Tm-vensters schuiven mee &mdash; F1c/B1c <b>' +
-      $('tminner').value + '</b>&nbsp; F2/B2 <b>' + $('tmmid').value +
-      '</b>&nbsp; F3/B3 <b>' + $('tmouter').value + '</b>&nbsp; LF/LB <b>' +
-      $('tmloop').value + '</b>';
+    $('temp-note').hidden = reactionTemp() >= 60 && reactionTemp() <= 65;
+    $('tmhint').textContent = 'Tm-vensters in °C · F3/B3 ' + $('tmouter').value +
+      ' · F2/B2 ' + $('tmmid').value + ' · F1c/B1c ' + $('tminner').value +
+      ' · LF/LB ' + $('tmloop').value;
   }
 
   function enzymeInfo() {
@@ -1149,8 +1095,20 @@ details.cat > ul { margin: 0 0 8px; }
 
   function updateEnzNote() {
     var info = enzymeInfo();
-    $('enznote').textContent = info ? info.note
-      : 'Eigen instelling: PAM, zijde en spacerlengte bepaal je zelf.';
+    var fullName = {
+      lbcas12a: 'LbCas12a · Lachnospiraceae bacterium ND2006',
+      ascas12a: 'AsCas12a · Acidaminococcus sp. BV3L6'
+    };
+    var box = $('enznote');
+    box.replaceChildren();
+    if (!info) {
+      box.textContent = 'De ingevulde waarden blijven staan. Er is geen enzymspecifieke temperatuurmelding. Bekijk de waarden bij Geavanceerde CRISPR-instellingen.';
+      return;
+    }
+    box.append(el('strong', '', fullName[$('enzyme').value] || info.label.split(' (')[0].replace(' - ', ' · ')),
+      document.createElement('br'),
+      'Een ander enzym vervangt de PAM, de zijde, de spacerlengte en de scaffold. Het GC-bereik blijft staan.');
+    if (!info.scaffold) box.append(' Voor dit enzym is geen scaffold vooringevuld.');
   }
 
   function placement() {
@@ -1176,12 +1134,39 @@ details.cat > ul { margin: 0 0 8px; }
     var n = p.seq.length;
     var gc = n ? E.gcPercent(p.seq) : 0;
     var bits = [];
+    $('record-note').hidden = !multipleRecords($('seq').value);
     bits.push(n ? n + ' nt' : 'geen sequentie');
     if (n) bits.push('GC ' + gc.toFixed(1) + '%');
     if (p.name && p.name !== 'target') bits.push(p.name);
-    if (n && n < 250) bits.push('kort: een LAMP-amplicon vraagt ~250 nt');
+    if (n && n < 250) bits.push('Korte invoer · mogelijk minder sets');
+    if (n && ($('from').value || $('to').value)) {
+      var region = currentInput();
+      bits.push('Zoekbereik ' + (region.offset + 1) + '–' + (region.offset + region.seq.length) + ' nt');
+    }
     $('seqmeta').textContent = bits.join('  \u00b7  ');
     $('to').placeholder = n ? String(n) : 'eind';
+  }
+
+  // Alleen voor de toelichting bij de getoonde resultaten. Geen opslag of gewijzigde invoer.
+  function multipleRecords(raw) {
+    return (raw.match(/^[ \t]*>/gm) || []).length > 1;
+  }
+
+  var pendingView = null, resultView = null;
+  function viewOfForm() {
+    var values = { seq: $('seq').value, place: placement() };
+    FIELDS.forEach(function (field) { values[field] = $(field).value; });
+    return values;
+  }
+
+  function showInputStatus() {
+    var changed = false;
+    if (resultView) {
+      var now = viewOfForm();
+      changed = Object.keys(now).some(function (key) { return now[key] !== resultView[key]; });
+    }
+    $('outdated').hidden = !changed;
+    document.querySelectorAll('.export-notice').forEach(function (note) { note.hidden = !changed; });
   }
 
   // ---------------- rekenen ----------------
@@ -1209,7 +1194,9 @@ details.cat > ul { margin: 0 0 8px; }
   function run() {
     var inp = currentInput();
     if (inp.seq.length < 60) {
-      showNotes([{ kind: 'bad', text: 'Te weinig sequentie om iets te ontwerpen. Plak een target van minstens ~250 nt.' }], []);
+      resultView = null;
+      showInputStatus();
+      showNotes([{ kind: 'bad', text: 'Het gekozen bereik bevat minder dan 60 nt. Controleer de sequentie en de begin- en eindpositie.' }], []);
       $('results').innerHTML = '<div class="panel"><div class="empty">Nog geen resultaten.</div></div>';
       return;
     }
@@ -1220,13 +1207,13 @@ details.cat > ul { margin: 0 0 8px; }
       placement: placement(),
       requireCrrna: true, autoRelax: $('relax').value === '1'
     };
-    state.lampSt = lamp;
-    state.placement = opts.placement;
-    state.offset = inp.offset;
-    state.name = inp.name;
-    state.inputWarnings = inp.warnings;
-    state.crSt = crSt;
-    state.seq = inp.seq;
+    // Houd de tekst en details van de zichtbare resultaten bij elkaar tijdens het rekenen.
+    pendingView = {
+      fields: viewOfForm(), isDemo: state.isDemo,
+      lampSt: lamp, placement: opts.placement, offset: inp.offset, name: inp.name,
+      inputWarnings: inp.warnings, crSt: crSt, seq: inp.seq
+    };
+    showInputStatus();
     saveForm();
 
     var id = ++runId;
@@ -1254,11 +1241,20 @@ details.cat > ul { margin: 0 0 8px; }
     if (!data || data.id !== runId) return;
     busy(false);
     if (!data.ok) {
-      showNotes([{ kind: 'bad', text: 'Er ging iets mis bij het rekenen: ' + data.error }], []);
+      pendingView = null;
+      showNotes([{ kind: 'bad', text: 'De berekening is mislukt. ' + escapeText(data.error) }], []);
       return;
     }
+    var completed = pendingView;
+    pendingView = null;
+    resultView = completed.fields;
+    ['lampSt', 'placement', 'offset', 'name', 'inputWarnings', 'crSt', 'seq'].forEach(function (key) {
+      state[key] = completed[key];
+    });
     state.res = data.sets;
-    render(data);
+    render(data, completed.isDemo);
+    if (!data.sets.length) resultView = null;
+    showInputStatus();
   }
 
   // ---------------- meldingen ----------------
@@ -1279,64 +1275,84 @@ details.cat > ul { margin: 0 0 8px; }
       fb.appendChild(sp);
     });
     fb.hidden = !(facts && facts.length);
+    $('limits').hidden = fb.hidden;
   }
 
-  function render(data) {
+  function escapeText(text) {
+    var part = document.createElement('span');
+    part.textContent = String(text);
+    return part.innerHTML;
+  }
+
+  // Licht de twee meldingen van de engine afzonderlijk toe. Toon onbekende meldingen letterlijk.
+  function criteriaMessage(text) {
+    var minimum = /^niet meer dan (\d+) crRNA-plek(?:ken)? haalbaar per set, terwijl er (\d+) gevraagd waren$/.exec(text);
+    if (minimum) return '<strong>Minder crRNA-opties per set.</strong> Gevraagd ' + minimum[2] + ' · haalbaar ' + minimum[1] + '.';
+    var prefix = 'eisen verruimd om iets te vinden: ';
+    if (text.startsWith(prefix)) {
+      var detail = text.slice(prefix.length).replace('+/-2 C', '±2 °C').replace('loop-primers', 'loopprimers');
+      return '<strong>Criteria automatisch verruimd.</strong> ' + escapeText(detail.charAt(0).toUpperCase() + detail.slice(1)) + '.';
+    }
+    return escapeText(text);
+  }
+
+  function render(data, isDemo) {
     var notes = [];
-    if (state.isDemo) {
-      notes.push({ kind: 'info', text: '<strong>Voorbeeld.</strong> Dit is een synthetisch testfragment van 700 nt, geen echt target. Plak je eigen sequentie om te beginnen.' });
+    if (multipleRecords(resultView.seq)) {
+      notes.push({ kind: 'warn', text: 'Deze berekening gebruikt meerdere FASTA-records als één sequentie onder de eerste naam.' });
+    }
+    if (isDemo) {
+      notes.push({ kind: 'info', text: '<strong>Voorbeeld.</strong> Synthetische sequentie van 700 nt.' });
     }
     (state.inputWarnings || []).forEach(function (w) {
-      notes.push({ kind: 'warn', text: 'Invoer: ' + w });
+      notes.push({ kind: 'warn', text: 'Invoer · ' + escapeText(w) });
     });
-    var temp = reactionTemp();
-    var info = enzymeInfo();
+    var temp = state.lampSt.dg_temp;
+    var info = E.ENZYMES[resultView.enzyme];
     if (info) {
+      var shortName = info.label.split(' ')[0];
       if (info.tempMax === null) {
-        notes.push({ kind: 'warn', text: '<strong>' + info.label + ' is niet thermostabiel.</strong> Een one-pot reactie bij ' + temp + ' &deg;C werkt niet. Het ontwerp blijft geldig voor een twee-staps protocol: eerst LAMP, daarna de Cas-reactie op het product.' });
+        notes.push({ kind: 'warn', text: '<strong>' + shortName + '.</strong> De tool gaat voor dit enzym uit van aparte reacties. De ingestelde temperatuur geldt voor LAMP.' });
       } else if (temp > info.tempMax) {
-        notes.push({ kind: 'warn', text: '<strong>' + info.label + '</strong> is actief tot ongeveer ' + info.tempMax + ' &deg;C, maar de LAMP staat op ' + temp + ' &deg;C. Voor een one-pot reactie moet je de temperatuur verlagen, of een twee-staps protocol gebruiken.' });
+        notes.push({ kind: 'warn', text: '<strong>' + shortName + '.</strong> De ingestelde ' + temp + ' °C ligt boven de ' + info.tempMax + ' °C die de tool voor deze variant als bovengrens aanneemt.' });
       }
     }
-    if (temp < 60) {
-      notes.push({ kind: 'warn', text: '<strong>' + temp + ' &deg;C ligt onder het geijkte bereik.</strong> De criteria zijn geijkt op 41 gepubliceerde sets die vrijwel allemaal bij 60 tot 65 &deg;C draaien; van de sets waarvan we de temperatuur konden achterhalen zit er &eacute;&eacute;n onder de 60. Onder de 60 &deg;C wordt het venster alleen naar beneden verruimd, zodat er bij een lastig target nog iets te vinden valt, maar de keuze blijft op primers van normale lengte sturen. Beoordeel de uitkomst extra kritisch.' });
+    if (temp < 60 || temp > 65) {
+      notes.push({ kind: 'warn', text: 'Bij ' + temp + ' °C liggen de instellingen buiten het referentiebereik van 60–65 °C. De criteria zijn hier minder goed onderbouwd.' });
     }
-    if (num('mg', 0) > 0) {
-      var dmg = E.saltShift((function () {
-        var c = E.lampDefaults();
-        c.na_mM = num('na', 50); c.mg_mM = num('mg', 0);
-        c.dntp_mM = num('dntp', 0); c.dnac_nM = num('dnac', 250);
-        return c;
-      })());
-      notes.push({ kind: 'info', text: 'Je rekent Mg<sup>2+</sup> mee in de Tm. Dat tilt elke Tm met ongeveer ' + dmg.toFixed(1) + ' &deg;C; de Tm-vensters zijn evenveel meegeschoven, dus er komen dezelfde primers uit. De getoonde Tm hoort nu bij de reactie zelf in plaats van bij de ijkconditie. Let op dat de vuistregel voor Mg<sup>2+</sup> geijkt is bij enkele mM; bij 8 mM wordt hij ver doorgetrokken.' });
+    if (state.lampSt.mg_mM > 0) {
+      var reference = E.lampDefaults();
+      ['na_mM', 'mg_mM', 'dntp_mM', 'dnac_nM'].forEach(function (key) {
+        reference[key] = state.lampSt[key];
+      });
+      var dmg = E.saltShift(reference);
+      notes.push({ kind: 'info', text: 'Geschatte Tm-correctie met Mg²⁺ en de overige condities · ' + dmg.toFixed(1) + ' °C. Bij hoge concentraties is deze schatting minder zeker.' });
     }
     (data.notes || []).forEach(function (t) {
-      notes.push({ kind: 'warn', text: '<strong>Let op:</strong> ' + t + '. De standaardcriteria leverden niets op; beoordeel deze sets extra kritisch.' });
+      notes.push({ kind: 'warn', text: criteriaMessage(t) });
     });
 
     if (!data.sets.length) {
-      notes.push({ kind: 'bad', text: 'Geen enkele set gevonden die aan de eisen voldoet. Probeer het GC-venster of de Tm-vensters te verruimen, het amplicon groter toe te staan, of zet "Waar mag het crRNA liggen" op "core of loop-regio".' });
+      notes.push({ kind: 'bad', text: 'Geen sets gevonden met de huidige instellingen.' });
       showNotes(notes, []);
-      $('results').innerHTML = '<div class="panel"><div class="empty">Geen resultaten.</div></div>';
+      $('results').innerHTML = '<div class="panel"><div class="empty">Bekijk het zoekbereik en de gekozen criteria bij Instellingen.</div></div>';
       return;
     }
 
     var facts = [];
     facts.push('<b>' + data.sets.length + ' set' + (data.sets.length > 1 ? 's' : '') + '</b> gevonden');
-    facts.push('LAMP <b>' + temp + ' &deg;C</b>');
-    facts.push('Tm F1c/B1c <b>' + $('tminner').value + '</b>, F2/B2 <b>' + $('tmmid').value + '</b>');
+    facts.push('LAMP <b>' + temp + ' &deg;C</b> · LAMP-score van laag naar hoog');
+    facts.push('Ingestelde Tm-vensters · F1c/B1c <b>' + state.lampSt.tm_inner.join('–') + ' °C</b> · F2/B2 <b>' + state.lampSt.tm_mid.join('–') + ' °C</b>');
     var st2 = E.constrain(state.lampSt, state.crSt, state.placement);
     if (state.placement === 'core') {
       facts.push('core <b>&ge; ' + st2.core[0] + ' nt</b> voor PAM ' + state.crSt.pam + '+spacer');
-    } else {
-      facts.push('loop <b>&ge; ' + st2.loop_room_any + ' nt</b>');
     }
-    facts.push('F2&ndash;F1c <b>' + st2.f2_to_f1[0] + '&ndash;' + st2.f2_to_f1[1] + ' nt</b>');
+    facts.push('Ingesteld bereik F2 t/m F1c <b>' + st2.f2_to_f1[0] + '&ndash;' + st2.f2_to_f1[1] + ' nt</b>');
     if (criteriaVernieuwd) {
-      notes.push({ kind: 'warn', text: '<strong>De criteria zijn herijkt sinds je vorige bezoek.</strong> Je browser had nog de oude grenzen bewaard; die zijn vervangen door de huidige standaard. Eigen keuzes zoals enzym, temperatuur en zoekbereik zijn behouden.' });
+      notes.push({ kind: 'warn', text: '<strong>Standaardcriteria bijgewerkt.</strong> De tool heeft eerder opgeslagen grenzen vervangen. Je enzym, temperatuur en zoekbereik zijn behouden.' });
       criteriaVernieuwd = false;
     }
-    facts.push(data.ms + ' ms');
+    facts.push('Target <b>' + escapeText(state.name) + '</b> · positie ' + (state.offset + 1) + '–' + (state.offset + state.seq.length));
     showNotes(notes, facts);
 
     var box = $('results');
@@ -1371,20 +1387,11 @@ details.cat > ul { margin: 0 0 8px; }
     box.hidden = true;
     var t = E.scoreTerms(s, state.lampSt || E.lampDefaults());
     var namen = Object.keys(t).sort(function (a, b) { return t[b] - t[a]; });
-    var html = '<b>Wat is dit getal?</b> De optelsom van hoever deze set ' +
-      'buiten de gepubliceerde praktijk valt. Per criterium is er een gebied ' +
-      'waarbinnen het niets kost &mdash; de middelste helft van 41 ' +
-      'gepubliceerde sets. Daarbuiten loopt de straf op: precies 1 punt op de ' +
-      'uiterste rand (p5 of p95) van die sets, en daarna door. ' +
-      '<b>Lager is beter</b>, en 0 betekent: elk criterium binnen het ' +
-      'gebruikelijke bereik. Ter vergelijking scoren de 41 gepubliceerde ' +
-      'sets zelf mediaan 4,7. Het crRNA telt niet mee &mdash; dat bepaalt ' +
-      'alleen w&eacute;lke sets je te zien krijgt.';
+    var html = '<b>LAMP-score · laagste eerst.</b> De score telt afwijkingen van de referentiewaarden op. De crRNA-score telt hierin niet mee.';
     if (!namen.length) {
-      html += '<br><br><b>Deze set:</b> geen enkele term draagt bij, dus elk ' +
-        'criterium valt binnen de gepubliceerde praktijk.';
+      html += '<br>Geen van de onderdelen voegt punten toe.';
     } else {
-      html += '<br><br><b>Deze set, term voor term:</b><br>';
+      html += '<br><br><b>Bijdrage per onderdeel</b><br>';
       html += '<span class="mono">';
       namen.forEach(function (n) {
         html += (t[n]).toFixed(2).padStart(6, '\u00a0') + '&nbsp;&nbsp;' + n + '<br>';
@@ -1399,7 +1406,8 @@ details.cat > ul { margin: 0 0 8px; }
   function infoKnop(doelId) {
     var b = el('button', 'infobtn', 'i');
     b.type = 'button';
-    b.title = 'uitleg';
+    b.title = doelId.startsWith('score-') ? 'Uitleg over de LAMP-score' : 'Uitleg over de kaart';
+    b.setAttribute('aria-label', b.title);
     b.setAttribute('data-info', doelId);
     b.setAttribute('aria-expanded', 'false');
     b.setAttribute('aria-controls', doelId);
@@ -1411,7 +1419,7 @@ details.cat > ul { margin: 0 0 8px; }
    * wel kunnen zien. */
   function lett(waarde, lo, hi) {
     if (waarde >= lo && waarde <= hi) return '';
-    return ' <span class="buiten" title="buiten de gepubliceerde praktijk (' +
+    return ' <span class="buiten" title="buiten het referentiebereik (' +
            lo + '&ndash;' + hi + ' nt)">&#9650;</span>';
   }
 
@@ -1424,15 +1432,14 @@ details.cat > ul { margin: 0 0 8px; }
     left.appendChild(el('h2', null, 'Set ' + (idx + 1)));
     var stats = el('div', 'stats');
     stats.innerHTML =
-      '<span title="Optelsom van hoever deze set buiten de gepubliceerde praktijk valt. 0 = elk criterium binnen het gebruikelijke bereik; 1 punt = een criterium op de uiterste rand (p5 of p95) van 41 gepubliceerde sets. Die sets scoren zelf mediaan 4,7. Lager is beter. Klik op de i voor de opbouw.">LAMP-score <b>' + s.penalty.toFixed(2) + '</b></span>' +
+      '<span title="Een lagere LAMP-score staat hoger in de lijst. Open de toelichting voor de uitsplitsing.">LAMP-score <b>' + s.penalty.toFixed(2) + '</b></span>' +
       '<span>F3&ndash;B3 <b>' + (off(s.amplicon[0]) + 1) + '&ndash;' + off(s.amplicon[1]) + '</b> (' + (s.amplicon[1] - s.amplicon[0]) + ' bp)</span>' +
       '<span>F2&ndash;B2 <b>' + (s.b2.end - s.f2.start) + ' bp</b></span>' +
       // De literatuur meet F2->F1c van 5'-eind tot 5'-eind (norm 40-60 nt);
       // wij rekenen intern tot het verre eind van F1c. Beide erbij, anders is
       // het getal niet te vergelijken met wat in papers staat.
-      '<span title="5\'-eind F2 tot 5\'-eind F1c; de literatuurnorm is 40&ndash;60 nt">' +
-      'F2&rarr;F1c <b>' + (s.f1.start - s.f2.start) + ' nt</b>' + lett(s.f1.start - s.f2.start, 40, 60) + '</span>' +
-      '<span title="F1c tot B1c; gepubliceerde sets: mediaan 8 nt, p95 28, maximaal 32">' +
+      '<span title="Afstand tussen de beginposities van F2 en F1c">Begin F2 tot begin F1c <b>' + (s.f1.start - s.f2.start) + ' nt</b>' + lett(s.f1.start - s.f2.start, 40, 60) + '</span>' +
+      '<span title="Ruimte tussen F1c en B1c">' +
       'core <b>' + (s.core[1] - s.core[0]) + ' bp</b>' + lett(s.core[1] - s.core[0], 0, 28) + '</span>';
     left.appendChild(stats);
     // Waar dat getal vandaan komt: zonder uitsplitsing is het een orakel.
@@ -1467,9 +1474,9 @@ details.cat > ul { margin: 0 0 8px; }
         '<span>Positie ' + (off(o.start) + 1) + '&ndash;' + off(o.end) + '</span>' +
         '<span>Streng ' + o.strand + '</span>' +
         '<span>' + o.length + ' nt</span>' +
-        '<span class="tmv">Tm ' + o.tm.toFixed(1) + (o.relaxed ? ' !' : '') + '</span>' +
-        '<span>GC ' + o.gc.toFixed(1) + '</span>' +
-        '<span>3\'&Delta;G ' + o.dg3.toFixed(1) + '</span>';
+        '<span class="tmv">Tm ' + o.tm.toFixed(1) + ' °C' + (o.relaxed ? ' !' : '') + '</span>' +
+        '<span>GC ' + o.gc.toFixed(1) + '%</span>' +
+        '<span>ΔG 3′ ' + o.dg3.toFixed(1) + ' kcal/mol</span>';
       return d;
     }
 
@@ -1539,11 +1546,12 @@ details.cat > ul { margin: 0 0 8px; }
 
     var hasRel = E.setOligos(s).some(function (o) { return o.relaxed; });
     if (hasRel) {
-      sec.appendChild(el('div', 'cr-note conflict', 'De met ! gemarkeerde Tm valt buiten het ideale venster: de loop-regio liet geen betere primer toe.'));
+      sec.appendChild(el('div', 'cr-note conflict', 'Bij een uitroepteken (!) heeft de tool voor die loopprimer ruimere criteria gebruikt.'));
     }
 
     var row = el('div', 'btnrow exports');
     var bt = el('button', 'mini copy-table', 'Oligotabel kopiëren');
+    bt.title = 'Tabel met vijf kolommen, inclusief eventuele overlappende primers';
     bt.setAttribute('aria-live', 'polite');
     bt.type = 'button';
     bt.addEventListener('click', function () { copy(tsv(s, idx), bt); });
@@ -1558,6 +1566,9 @@ details.cat > ul { margin: 0 0 8px; }
       action.append(button, scope);
       row.appendChild(action);
     });
+    var stale = el('div', 'note warn export-notice', 'Je kopieert de vorige berekening. De gewijzigde invoer is nog niet verwerkt.');
+    stale.hidden = true;
+    sec.insertBefore(stale, ol);
     sec.insertBefore(row, ol);
 
     // ---- Tm-spreiding binnen de set ----
@@ -1578,20 +1589,13 @@ details.cat > ul { margin: 0 0 8px; }
       var sp = el('div', 'duplex');
       var toon = function (n) { return n === 'F1' || n === 'B1' ? n + 'c' : n; };
       sp.innerHTML = 'Tm-spreiding <b>' + (hi.tm - lo.tm).toFixed(1) +
-        ' &deg;C</b> &mdash; <span class="let">' + toon(lo.name) + ' ligt ' +
-        (hi.tm - lo.tm).toFixed(1) + ' &deg;C onder ' + toon(hi.name) + '</span>' +
+        ' °C</b> · <span class="let">' + toon(lo.name) + ' tot ' + toon(hi.name) + '</span>' +
         '<button type="button" class="infobtn" data-info="spr-' + idx +
-        '" aria-expanded="false" aria-controls="spr-' + idx + '" title="uitleg">i</button>';
+        '" aria-expanded="false" aria-controls="spr-' + idx + '" aria-label="Uitleg over de Tm-spreiding" title="Uitleg over de Tm-spreiding">i</button>';
       var su = el('div', 'infotext');
       su.id = 'spr-' + idx;
       su.hidden = true;
-      su.innerHTML = 'De richtlijn is dat de primers in een set onderling ' +
-        'binnen ongeveer 5 &deg;C liggen. In 41 gepubliceerde sets is de ' +
-        'spreiding mediaan 5,9 &deg;C en p95 8,8 &deg;C, dus dit is geen ' +
-        'afkeuring. Komt de uitschieter van LF of LB, dan is hij gevonden in ' +
-        'het ruimere nood-venster: een zwakke loop-primer is beter dan geen. ' +
-        'Wil je hem niet, verruim dan het Tm-venster van de loop-primers niet ' +
-        'of laat die primer weg.';
+      su.textContent = 'De spreiding is het verschil tussen de hoogste en laagste berekende Tm in deze set. Bij meer dan 8 °C verschijnt een melding. De set blijft in de lijst.';
       sp.appendChild(su);
       sec.appendChild(sp);
     }
@@ -1607,13 +1611,11 @@ details.cat > ul { margin: 0 0 8px; }
         '</b> kcal/mol (' + dup.hairpin_oligo + ')' +
         (dup.hairpin_waarschuwing ? ' <span class="let">ongebruikelijk sterk</span>' : '') +
         '<button type="button" class="infobtn" data-info="dup-' + idx +
-        '" aria-expanded="false" aria-controls="dup-' + idx + '" title="uitleg">i</button>';
+        '" aria-expanded="false" aria-controls="dup-' + idx + '" aria-label="Uitleg over dimeren en haarspelden" title="Uitleg over dimeren en haarspelden">i</button>';
       var du = el('div', 'infotext');
       du.id = 'dup-' + idx;
       du.hidden = true;
-      du.innerHTML = 'Mediaan van 41 gepubliceerde, werkende sets: dimeer ' +
-        '&minus;7,5 en haarspeld &minus;5,2 kcal/mol. Deze waarden keuren niets ' +
-        'af &mdash; ze wegen mee in de volgorde zodat schonere sets bovenaan komen.';
+      du.textContent = 'Je ziet de geschatte ΔG van het sterkste dimeer en de sterkste haarspeld. Ze wegen mee in de LAMP-score. Een waarschuwing sluit de set niet automatisch uit.';
       dl.appendChild(du);
       sec.appendChild(dl);
     }
@@ -1628,11 +1630,7 @@ details.cat > ul { margin: 0 0 8px; }
     var lees = el('div', 'infotext');
     lees.id = 'leesw-' + idx;
     lees.hidden = true;
-    lees.innerHTML = '+ streng 5&#39;&rarr;3&#39; boven, &minus; streng ' +
-      '3&#39;&rarr;5&#39; eronder. Namen boven de sequentie zijn forward ' +
-      '(&rarr;), eronder reverse (&larr;); de pijlpunt staat aan het ' +
-      '3&#39;-eind. De kleuren zijn dezelfde als in de kaart erboven. ' +
-      'Gedimde basen liggen buiten het F3&ndash;B3 amplicon.';
+    lees.textContent = 'Boven staat de plusstreng (5′ → 3′), onder de minstreng (3′ → 5′). Pijlen wijzen naar het 3′-uiteinde. Bij overlap markeert de bovenlijn het crRNA en de onderlijn de primer. Lichtere basen liggen buiten F3–B3.';
     sec.appendChild(lees);
     sec.appendChild(buildTrack(s, idx));
     var sv = el('div');
@@ -1646,13 +1644,16 @@ details.cat > ul { margin: 0 0 8px; }
     var selection = state.selections[idx];
     var bothLoops = selection.ids.loopF && selection.ids.loopB;
     var shown = bothLoops ? s.crispr.length : 6;
-    sec.appendChild(el('div', 'eyebrow', 'crRNA-kandidaten' + (s.crispr.length > shown ? ' (beste ' + shown + ' van ' + s.crispr.length + ')' : '')));
+    sec.appendChild(el('div', 'eyebrow', 'crRNA-kandidaten' + (s.crispr.length > shown ? ' (eerste ' + shown + ' van ' + s.crispr.length + ')' : '')));
     if (!s.crispr.length) {
       sec.appendChild(el('div', 'cr-note', 'Geen PAM-plek gevonden in de core- of loop-regio\'s.'));
     } else {
       sec.appendChild(el('div', 'hintline', bothLoops
-        ? 'Kies één kandidaat per loop. Beide keuzes staan op de kaart, in de oligotabel en in JSON.'
-        : 'Klik op een kandidaat om die te selecteren. Details kun je apart openen.'));
+        ? 'Kies één kandidaat per lus. Binnen elke groep staat de hoogste crRNA-score bovenaan.'
+        : 'De hoogste crRNA-score staat bovenaan. Met Details bekijk je een kandidaat zonder je selectie te wijzigen.'));
+      if (!state.crSt.scaffold) {
+        sec.appendChild(el('div', 'cr-note conflict', 'Geen scaffold ingevuld. Alleen de spacer is beschikbaar.'));
+      }
       var summary = el('div', 'cr-summary');
       summary.id = 'cr-summary-' + idx;
       summary.setAttribute('role', 'status');
@@ -1708,9 +1709,8 @@ details.cat > ul { margin: 0 0 8px; }
     }
     var par = Math.max(site.scaffold_pair_seed || 0, site.scaffold_pair || 0);
     if (par >= (state.crSt.scaffold_pair_from || 5)) {
-      uit += '<span class="cr-let" title="de spacer kan ' + par +
-             ' nt aaneengesloten paren met het scaffold; dat kan de pseudoknoop' +
-             ' verstoren die het enzym nodig heeft">scaffold ' + par + ' nt</span>';
+      uit += '<span class="cr-let" title="De spacer kan over ' + par +
+             ' opeenvolgende posities met de scaffold paren.">Mogelijke paring met scaffold · ' + par + ' nt</span>';
     }
     return uit;
   }
@@ -1727,7 +1727,7 @@ details.cat > ul { margin: 0 0 8px; }
     var head = el('div', 'cr-head');
     head.innerHTML = '<span>' + (isLoop(site) ? loopLabel(site) : site.region) + '</span><span>streng ' + site.strand + '</span>' +
       '<span>' + (off(site.start) + 1) + '&ndash;' + off(site.end) + '</span>' +
-      '<span>GC ' + site.gc.toFixed(1) + '%</span><span>score ' + site.score.toFixed(2) +
+      '<span>GC ' + site.gc.toFixed(1) + '%</span><span>crRNA-score ' + site.score.toFixed(2) +
       '</span>' + crMerk(site);
     head.appendChild(el('span', 'loop-status'));
     body.appendChild(head);
@@ -1766,16 +1766,19 @@ details.cat > ul { margin: 0 0 8px; }
       fd.innerHTML = "5'-<span class=\"sc\">" + state.crSt.scaffold + '</span><b>' +
         site.spacer_rna + "</b>-3'";
       det.appendChild(fd);
-    } else {
-      b.appendChild(el('div', 'cr-note conflict',
-        'Geen scaffold ingevuld, dus alleen de spacer. Plak het scaffold van je leverancier in het veld links om hier een compleet bestelbaar crRNA te krijgen.'));
     }
     if (site.conflict) {
-      var overlap = el('div', 'cr-note conflict', 'Conflict: laat primer ' + site.conflict + ' weg als je dit crRNA kiest.');
+      var overlap = el('div', 'cr-note conflict', 'Conflict door overlap met primer ' + site.conflict + '. Deze primer blijft in de oligotabel staan.');
       overlap.dataset.overlap = site.conflict;
       b.appendChild(overlap);
+    } else if (site.note && isLoop(site)) {
+      var primerName = site.region === 'loopF' ? 'LF' : 'LB';
+      if (state.res[idx][primerName.toLowerCase()]) {
+        det.appendChild(el('div', 'cr-note', 'Geen overlap met ' + primerName + '.'));
+      } else {
+        b.appendChild(el('div', 'cr-note', primerName + ' ontbreekt in deze set.'));
+      }
     }
-    if (site.note) b.appendChild(el('div', 'cr-note', site.note));
     var btns = el('div', 'btnrow');
     btns.style.marginTop = '7px';
     if (full) {
@@ -1907,8 +1910,8 @@ details.cat > ul { margin: 0 0 8px; }
       md.innerHTML =
         '<span>' + (off(site.start) + 1) + '&ndash;' + off(site.end) + '</span>' +
         '<span>' + site.strand + '</span>' +
-        '<span>GC ' + site.gc.toFixed(1) + '</span>' +
-        '<span>' + site.region + '</span>';
+        '<span>GC ' + site.gc.toFixed(1) + '%</span>' +
+        '<span>' + (isLoop(site) ? loopLabel(site) : 'Core') + '</span>';
       kop.appendChild(md);
     }
     rij.appendChild(kop);
@@ -1940,8 +1943,8 @@ details.cat > ul { margin: 0 0 8px; }
         '<span>' + (off(site.start) + 1) + '&ndash;' + off(site.end) + '</span>' +
         '<span>' + site.strand + '</span>' +
         '<span>' + site.spacer_rna.length + ' nt</span>' +
-        '<span>GC ' + site.gc.toFixed(1) + '</span>' +
-        '<span>' + site.region + '</span>';
+        '<span>GC ' + site.gc.toFixed(1) + '%</span>' +
+        '<span>' + (isLoop(site) ? loopLabel(site) : 'Core') + '</span>';
       dl.appendChild(r2);
       rij.appendChild(dl);
     }
@@ -2254,8 +2257,7 @@ details.cat > ul { margin: 0 0 8px; }
     }
     if (clipped) {
       holder.appendChild(el('div', 'cr-note', 'Het fragment is ' + seq.length +
-        ' nt. Hier staat het amplicon met 300 nt aan weerszijden; de rest is ' +
-        'weggelaten om de pagina werkbaar te houden.'));
+        ' nt. Je ziet het amplicon met maximaal 300 nt aan weerszijden.'));
     }
 
     if (seq.length > hi - lo || volledig) {
@@ -2326,7 +2328,7 @@ details.cat > ul { margin: 0 0 8px; }
     if (count) {
       appendSelectionLabels(table, selected, true);
       appendSelectionLabels(json, selected, true);
-      json.appendChild(document.createTextNode('. Gegevens van ' + range + '.'));
+      json.appendChild(document.createTextNode(' · Details ' + range));
     }
   }
 
@@ -2460,8 +2462,7 @@ details.cat > ul { margin: 0 0 8px; }
 
   function fillEnzymes() {
     var sel = $('enzyme');
-    [['Cas12b \u2014 thermostabiel, kan one-pot', true],
-     ['Cas12a \u2014 twee-staps protocol', false]].forEach(function (g) {
+    [['Cas12b', true], ['Cas12a', false]].forEach(function (g) {
       var keys = E.UI_ENZYMES.filter(function (k) {
         return (E.ENZYMES[k].tempMax !== null) === g[1];
       });
@@ -2471,14 +2472,14 @@ details.cat > ul { margin: 0 0 8px; }
       keys.forEach(function (k) {
         var o = document.createElement('option');
         o.value = k;
-        o.textContent = E.ENZYMES[k].label;
+        o.textContent = E.ENZYMES[k].label.split(' ')[0];
         og.appendChild(o);
       });
       sel.appendChild(og);
     });
     var o = document.createElement('option');
     o.value = 'custom';
-    o.textContent = 'zelf instellen';
+    o.textContent = 'Zelf instellen';
     sel.appendChild(o);
     sel.value = DEFAULT_ENZYME;
     applyEnzyme();
@@ -2528,10 +2529,10 @@ details.cat > ul { margin: 0 0 8px; }
 
   function updateScaffoldLen() {
     var sc = cleanScaffold();
-    $('scaffoldlen').innerHTML = sc
-      ? 'scaffold <b>' + sc.length + ' nt</b> &middot; volledig crRNA wordt <b>' +
-        (sc.length + (+$('spmax').value || 0)) + ' nt</b>'
-      : 'Geen scaffold: alleen de spacer wordt getoond. Plak hier de repeat of het sgRNA-scaffold van je leverancier.';
+    var max = Math.max(int('spmin', 20), int('spmax', 23));
+    $('scaffoldlen').textContent = sc
+      ? 'Scaffold ' + sc.length + ' nt · Volledig crRNA maximaal ' + (sc.length + max) + ' nt'
+      : 'Geen scaffold ingevuld. Alleen de spacer wordt getoond.';
   }
 
   $('enzyme').addEventListener('change', function () {
@@ -2541,6 +2542,7 @@ details.cat > ul { margin: 0 0 8px; }
   $('scaffold').addEventListener('input', updateScaffoldLen);
   ['pam', 'pamside', 'spmin', 'spmax'].forEach(function (id) {
     $(id).addEventListener('input', function () {
+      updateScaffoldLen();
       var v = $('enzyme').value;
       if (v === 'custom') return;
       var st = E.crisprForEnzyme(v);
@@ -2600,7 +2602,10 @@ details.cat > ul { margin: 0 0 8px; }
     updateMeta();
     run();
   });
-  $('btn-reset').addEventListener('click', function () { resetForm(); updateMeta(); });
+  $('btn-reset').addEventListener('click', function () { resetForm(); updateMeta(); showInputStatus(); });
+  ['from', 'to'].forEach(function (id) { $(id).addEventListener('input', updateMeta); });
+  $('form').addEventListener('input', showInputStatus);
+  $('form').addEventListener('change', showInputStatus);
 
   // ---------------- start ----------------
   $('ver').textContent = 'engine ' + E.version;

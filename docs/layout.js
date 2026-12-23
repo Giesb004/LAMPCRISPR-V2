@@ -149,24 +149,15 @@ const workspaceLayout = (() => {
   const manual = get('manual');
   const query = get('query');
   const topics = [...manual.querySelectorAll('details.cat')];
-  const links = topics.map(topic => {
-    const title = topic.querySelector('summary');
-    const link = document.createElement('button');
-    link.textContent = title.firstChild.textContent.trim();
-    link.onclick = () => {
-      topic.open = true;
-      title.focus({preventScroll:true});
-      title.scrollIntoView();
-    };
-    get('contents').append(link);
-    return link;
-  });
+  // De onderwerpkoppen zijn zelf de inhoudsopgave.
+  const normalize = value => value.toLocaleLowerCase('nl').replace(/Δ|δ/g, 'delta')
+    .replace(/²/g, '2').replace(/[^a-z0-9]/g, '');
   function search() {
-    const term = query.value.trim().toLocaleLowerCase('nl');
+    const term = normalize(query.value);
     let count = 0;
-    topics.forEach((topic, index) => {
-      const match = topic.textContent.toLocaleLowerCase('nl').includes(term);
-      links[index].hidden = topic.hidden = !match;
+    topics.forEach(topic => {
+      const match = normalize(topic.textContent).includes(term);
+      topic.hidden = !match;
       if (match) count++;
     });
     get('matches').textContent = count ? count + ' van ' + topics.length : 'Geen resultaten';
@@ -176,7 +167,12 @@ const workspaceLayout = (() => {
   query.onkeydown = event => {
     if (event.key !== 'Enter' || event.isComposing) return;
     event.preventDefault();
-    links.find(link => !link.hidden)?.click();
+    const first = topics.find(topic => !topic.hidden);
+    if (!first) return;
+    first.open = true;
+    const heading = first.querySelector('summary');
+    heading.focus({preventScroll:true});
+    heading.scrollIntoView({block:'nearest'});
   };
   get('docs').onclick = () => {
     manual.showModal();

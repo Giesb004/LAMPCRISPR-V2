@@ -109,7 +109,6 @@ main {min-width:0;padding:var(--space) var(--gutter) 48px;overflow-wrap:anywhere
 .quality .rel .tmv {color:var(--warn)}
 .quality .duplex {margin:0 0 14px}
 footer.foot {margin-top:24px;padding-top:0;border:0;font-size:14px}
-.foot-intro {margin:4px 0 14px}
 .foot-cats {max-width:none}
 details.cat {border-color:var(--line)}
 details.cat>summary {padding:10px 0}
@@ -195,6 +194,23 @@ button svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.
 .side .setup {margin-bottom:12px}
 .side .hintline,.side .seqmeta,.side .hint,.side summary {font-family:var(--sans);font-size:13px}
 .side label {line-height:1.45}
+.side .field-note,.side .infotext {margin-bottom:10px}
+.side .infotext,.set .infotext {font:13px/1.55 var(--sans);overflow-wrap:anywhere}
+.side .subhead {font:600 13px/1.45 var(--sans);letter-spacing:normal;text-transform:none;color:var(--heading);margin-block:14px 6px}
+.side .row>div>label {overflow-wrap:anywhere}
+.side .row>div {display:flex;flex-direction:column}
+.side .row>div>label {flex:1}
+.side .row>div>input {min-width:0}
+.side #seqmeta,.stats,.scope-note {overflow-wrap:anywhere}
+#tmhint {margin-top:6px;overflow-wrap:anywhere}
+#record-note,#outdated,.export-notice {margin-bottom:10px}
+#temp-note {color:var(--warn)}
+.scope-note {font:12px/1.5 var(--sans);margin-bottom:10px}
+@media (max-width:560px) {
+  #manual .cat-gist {display:block;flex-basis:100%;margin-left:17px}
+  #manual .cat[open] .cat-gist {display:none}
+  .side .row.three label {font-size:12px}
+}
 .side fieldset {margin-bottom:6px}
 .side input[type=number] {font-variant-numeric:tabular-nums}
 .side #btn-reset {margin:6px 0 12px}
@@ -227,10 +243,13 @@ button svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.
 .searchbar {position:sticky;top:58px;background:var(--panel);padding:6px 0 14px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);z-index:1}
 #query {flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius);padding:10px;font:inherit}
 #matches {color:var(--fg-dim);font-size:13px}
-#contents {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px;margin-top:12px}
-#contents button {background:transparent;text-align:left;color:var(--accent);border:0;padding:7px}
-#contents button:hover {background:var(--accent-soft)}
-#manual .foot {margin-top:16px;overflow-wrap:anywhere}
+#manual .foot {margin-top:0;overflow-wrap:anywhere;font:14px/1.55 var(--sans);border:0}
+#manual .cat:first-child {border-top:0}
+#manual .cat summary {padding-block:13px;font-weight:600;align-items:baseline}
+#manual .cat li {margin-bottom:7px}
+#manual .cat ul {padding-left:22px}
+#manual .cat li::marker {color:var(--accent)}
+#manual .cat b {font-weight:600;color:var(--fg)}
 #manual .cat-gist {font:13px/1.5 var(--sans)}
 #manual .cat[open] summary {color:var(--accent)}
 @media(max-width:900px) {
@@ -248,7 +267,6 @@ button svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.
 }
 @media(max-width:560px) {
   :root {--gutter:12px}
-  #contents {grid-template-columns:1fr}
   .toolbar {gap:4px}
   #toggle,#density {padding-inline:7px;gap:5px}
   .toolbar h2 {font-size:14px}
