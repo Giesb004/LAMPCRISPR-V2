@@ -2092,26 +2092,37 @@ details.cat > ul { margin: 0 0 8px; }
     sites.forEach(function (site) {
       if (site.strand !== strand) return;
       var ca = Math.max(site.start, start), cb = Math.min(site.end, end);
-      if (ca < cb) {
-        var cw = cb - ca, c0c = ca - start;
-        var name = isLoop(site) ? loopLabel(site) : 'crRNA';
-        var caption = isLoop(site) && cw >= 13 ? 'crRNA ' + name : name;
-        var ctxt = strand === '+' ? caption + ' \u2192' : '\u2190 ' + caption;
-        if (ctxt.length > cw) ctxt = name;
-        if (ctxt.length <= cw) {
-          var cat = strand === '+' ? c0c + cw - ctxt.length : c0c;
-          var vrij = true;
-          for (var m = 0; m < ctxt.length; m++) {
-            if (styles[cat + m] !== null) { vrij = false; break; }
-          }
-          if (vrij) {
-            for (var q = 0; q < ctxt.length; q++) {
-              chars[cat + q] = ctxt[q];
-              styles[cat + q] = isLoop(site) ? site.region : 'cr';
-            }
-            any = true;
-          }
+      if (cb - ca < 5) return;
+      var lo = ca - start, hi = cb - start;
+      function place(text, pos) {
+        if (pos < lo || pos + text.length > hi) return false;
+        for (var m = pos; m < pos + text.length; m++) {
+          if (styles[m] !== null) return false;
         }
+        for (var q = 0; q < text.length; q++) {
+          chars[pos + q] = text[q];
+          styles[pos + q] = isLoop(site) ? site.region : 'cr';
+        }
+        any = true;
+        return true;
+      }
+      function atEnd(text) {
+        return place(text, strand === '+' ? hi - text.length : lo);
+      }
+      function withArrow(name) {
+        return atEnd(strand === '+' ? name + ' \u2192' : '\u2190 ' + name);
+      }
+      if (!isLoop(site)) {
+        if (hi - lo >= 7) withArrow('crRNA');
+        else atEnd('crRNA');
+        return;
+      }
+      // Een primernaam kan een deel van het opschrift bezetten. Houd de pijl
+      // aan het juiste uiteinde en gebruik elders alleen een naam zonder pijl.
+      var name = loopLabel(site);
+      if (withArrow('crRNA ' + name) || withArrow(name) || atEnd(name)) return;
+      for (var pos = lo; pos <= hi - name.length; pos++) {
+        if (place(name, pos)) return;
       }
     });
 
