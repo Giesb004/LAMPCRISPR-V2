@@ -85,7 +85,8 @@ const workspace = (() => {
     item.append(button);
     if (actions) actions.remove();
     const label = actions ? button.textContent.slice(5) : name.textContent;
-    copyIcon(button, label + ' kopiëren');
+    const loop = name.querySelector('.loop-label');
+    copyIcon(button, label + (loop ? ' ' + loop.textContent : '') + ' kopiëren');
     for (const flag of details.querySelectorAll('.rel .tmv')) {
       const warning = flag.cloneNode(true);
       warning.classList.add('tm-warning');
@@ -146,7 +147,7 @@ const workspace = (() => {
     cr.addEventListener('click', event => {
       if (!event.target.closest('.cr-select')) return;
       // syncKeuze heeft de crRNA-regel opnieuw gevuld.
-      oligoRow(document.getElementById('ord-' + index + '-crRNA'), copy);
+      for (const row of orders.querySelectorAll('.oligo:has(> .olig-head)')) oligoRow(row, copy);
       warnings();
     });
     warnings();

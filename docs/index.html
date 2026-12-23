@@ -420,7 +420,6 @@ fieldset legend { padding: 0; font-size: 12.5px; font-weight: 600; color: var(--
 .olig-seq .deel { padding: 1px 0; border-radius: 2px; }
 .oligo.none .olig-seq { color: var(--fg-dim); font-family: var(--sans); font-size: 12px; }
 .oligo.conflict .olig-seq { text-decoration: line-through; color: var(--fg-dim); }
-.oligo .cmark { font-family: var(--sans); font-size: 11px; color: var(--warn); }
 .olig-parts { margin-top: 3px; font-family: var(--mono); font-size: 11px; color: var(--fg-dim); font-variant-numeric: tabular-nums; }
 .olig-parts > div { display: flex; flex-wrap: wrap; gap: 1px 9px; }
 .olig-parts .pnm { color: var(--fg); font-weight: 600; min-width: 34px; }
@@ -1522,7 +1521,6 @@ details.cat > ul { margin: 0 0 8px; }
         sq.textContent = seq;
       }
       d.appendChild(sq);
-      if (naam === 'LF' || naam === 'LB') d.appendChild(el('div', 'cmark'));
 
       if (seq && delen.length === 2) {
         var dl = el('div', 'olig-parts');
@@ -1639,7 +1637,15 @@ details.cat > ul { margin: 0 0 8px; }
     // ---- crRNA ----
     sec = el('div', 'section');
     var crSec = sec;
-    sec.appendChild(el('div', 'eyebrow', 'crRNA-kandidaten' + (s.crispr.length > 6 ? ' (beste 6 van ' + s.crispr.length + ')' : '')));
+    // Houd de volgorde intact als de tweede lus pas na kandidaat zes voorkomt.
+    var shown = 6;
+    if (best && isLoop(best)) {
+      var otherIndex = s.crispr.findIndex(function (candidate) {
+        return isLoop(candidate) && candidate.region !== best.region;
+      });
+      shown = Math.max(shown, otherIndex + 1);
+    }
+    sec.appendChild(el('div', 'eyebrow', 'crRNA-kandidaten' + (s.crispr.length > shown ? ' (beste ' + shown + ' van ' + s.crispr.length + ')' : '')));
     if (!s.crispr.length) {
       sec.appendChild(el('div', 'cr-note', 'Geen PAM-plek gevonden in de core- of loop-regio\'s.'));
     } else {
@@ -1647,7 +1653,7 @@ details.cat > ul { margin: 0 0 8px; }
         'Klik een kandidaat om hem te kiezen; alleen de gekozen staat open.'));
       var cl = el('div', 'cr-list');
       cl.id = 'cr-' + idx;
-      s.crispr.slice(0, 6).forEach(function (site, k) {
+      s.crispr.slice(0, shown).forEach(function (site, k) {
         cl.appendChild(crRow(site, k, idx));
       });
       sec.appendChild(cl);
@@ -1790,31 +1796,54 @@ details.cat > ul { margin: 0 0 8px; }
   /* Alles wat van de gekozen kandidaat afhangt op een plek bijwerken: de
      doorgestreepte loop-primer en de crRNA-regel in de bestellijst. */
   function syncKeuze(s, idx) {
-    vulCrrnaRegel(s, idx);
     var site = pickedSite(s, idx);
+    var active = $('ord-' + idx + '-crRNA');
+    var list = active.parentElement;
+    var old = list.querySelector('.alternative');
+    if (old) old.remove();
+    vulCrrnaRegel(active, site);
+    if (site && (site.region === 'loopF' || site.region === 'loopB')) {
+      var badge = list.closest('.set').querySelector('.badge');
+      if (badge) badge.textContent = 'crRNA in ' + site.region;
+      var other = s.crispr.find(function (candidate) {
+        return candidate.region !== site.region && isLoop(candidate);
+      });
+      if (other) {
+        var option = el('div', 'oligo');
+        vulCrrnaRegel(option, other);
+        option.classList.add('alternative');
+        var n = s.crispr.indexOf(other);
+        var choose = el('button', 'choose-loop', 'Kies ' + loopLabel(other));
+        choose.type = 'button';
+        choose.addEventListener('click', function () {
+          $('cr-' + idx).children[n].querySelector('.cr-select').click();
+          active.querySelector('summary').focus({preventScroll: true});
+        });
+        option.appendChild(choose);
+        active.appendChild(el('span', 'active-loop', 'Gekozen voor export'));
+        if (n < s.crispr.indexOf(site)) active.before(option);
+        else active.after(option);
+      }
+    }
     ['LF', 'LB'].forEach(function (nm) {
       var row = document.getElementById('ord-' + idx + '-' + nm);
       if (!row) return;
       var bad = !!(site && site.conflict === nm);
       if (bad) { row.classList.add('conflict'); } else { row.classList.remove('conflict'); }
-      var mark = row.querySelector('.cmark');
-      if (mark) {
-        mark.textContent = bad
-          ? 'niet bestellen: het gekozen crRNA ligt hier overheen'
-          : '';
-      }
     });
   }
 
-  /* De regel voor het gekozen crRNA in de bestellijst. Toont het volledige
-     oligo dat je bestelt: scaffold plus spacer, elk in hun eigen kleur, met
-     de onderdelen eronder zoals bij FIP en BIP. */
-  function vulCrrnaRegel(s, idx) {
-    var rij = document.getElementById('ord-' + idx + '-crRNA');
-    if (!rij) return;
-    rij.innerHTML = '';
+  function isLoop(site) {
+    return site.region === 'loopF' || site.region === 'loopB';
+  }
+
+  function loopLabel(site) {
+    return site.region === 'loopF' ? 'LoopF' : 'LoopB';
+  }
+
+  function vulCrrnaRegel(rij, site) {
+    rij.replaceChildren();
     rij.className = 'oligo';
-    var site = pickedSite(s, idx);
     if (!site) {
       rij.className = 'oligo none';
       var k0 = el('div', 'olig-head');
@@ -1831,6 +1860,7 @@ details.cat > ul { margin: 0 0 8px; }
     var kop = el('div', 'olig-head');
     var nm = el('span', 'nm');
     nm.innerHTML = '<span class="chip" style="background:var(--c-cr)"></span>crRNA';
+    if (isLoop(site)) nm.appendChild(el('span', 'loop-label', loopLabel(site)));
     kop.appendChild(nm);
     kop.appendChild(el('span', 'nt', vol.length + ' nt RNA'));
     if (!scaf) {
@@ -1884,12 +1914,6 @@ details.cat > ul { margin: 0 0 8px; }
     cb.addEventListener('click', function () { copy(vol, cb); });
     btn.appendChild(cb);
     rij.appendChild(btn);
-
-    if (site.conflict) {
-      rij.appendChild(el('div', 'cr-note conflict',
-        'Let op: dit crRNA overlapt de ' + site.conflict +
-        '-primer, die je daarom niet bestelt.'));
-    }
   }
 
   function pickedSite(s, idx) {
