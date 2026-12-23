@@ -39,12 +39,20 @@ const workspace = (() => {
 
   function compactCandidates(section) {
     for (const row of section.querySelectorAll('.cr-row')) {
+      // Houd de waarschuwing zichtbaar en zet alleen de herhaalde uitleg bij Details.
+      const conflict = row.querySelector('.cr-note.conflict');
+      const note = row.querySelector('.cr-note:not(.conflict)');
+      if (note && conflict && ['LF', 'LB'].some(name =>
+        note.textContent === 'overlapt de ' + name + '-primer; die moet je weglaten' &&
+        conflict.textContent.includes('primer ' + name + ' '))) {
+        note.classList.add('duplicate-conflict');
+        row.querySelector('.cr-detail').prepend(note);
+      }
       const header = row.querySelector('.cr-head');
       const [, strand, , gc] = header.children;
       const properties = create('div', 'cr-properties');
       properties.append(strand, gc);
       row.querySelector('.cr-detail').prepend(properties);
-      header.querySelector('.cr-chev').textContent = '';
     }
   }
 
@@ -130,13 +138,10 @@ const workspace = (() => {
     function warnings() {
       selected.replaceChildren();
       for (const note of cr.querySelectorAll('.cr-row:has([aria-pressed=true]) .cr-note, [aria-pressed=true] .cr-let, :scope > .cr-note')) {
-        // Bij een conflict staat dezelfde uitleg al in de waarschuwing.
-        // De originele notitie blijft bij de kandidaat in het crRNA-tabblad.
-        const conflict = note.parentElement.querySelector('.cr-note.conflict');
-        if (conflict && ['LF', 'LB'].some(name =>
-          note.textContent === 'overlapt de ' + name + '-primer; die moet je weglaten' &&
-          conflict.textContent.includes('primer ' + name + ' '))) continue;
+        if (note.classList.contains('duplicate-conflict')) continue;
         const line = note.cloneNode(true);
+        const loop = note.closest('.loop-group')?.querySelector('h3');
+        if (loop) line.prepend(loop.textContent + ' · ');
         if (line.title) {
           line.tabIndex = 0;
           line.setAttribute('aria-label', line.textContent + ' — ' + line.title);

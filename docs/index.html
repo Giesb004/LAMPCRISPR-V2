@@ -1612,34 +1612,32 @@ details.cat > ul { margin: 0 0 8px; }
     if (!s.crispr.length) {
       sec.appendChild(el('div', 'cr-note', 'Geen PAM-plek gevonden in de core- of loop-regio\'s.'));
     } else {
-      if (bothLoops) {
-        var selectors = el('div', 'loop-picks');
-        ['loopF', 'loopB'].forEach(function (region) {
-          var label = el('label');
-          var menu = el('select');
-          menu.id = region + '-' + idx;
-          s.crispr.forEach(function (candidate, n) {
-            if (candidate.region !== region) return;
-            if (!menu.length) label.appendChild(el('span', '', loopLabel(candidate)));
-            menu.add(new Option('#' + (n + 1) + ' · ' + (off(candidate.start) + 1) +
-              '–' + off(candidate.end) + ' (' + candidate.strand + ')', n));
-          });
-          menu.onchange = function () {
-            $('cr-' + idx).children[menu.value].querySelector('.cr-select').click();
-          };
-          label.appendChild(menu);
-          selectors.appendChild(label);
-        });
-        sec.appendChild(selectors);
-        sec.appendChild(el('div', 'hintline', 'Kies één crRNA per loop. Beide staan bij Oligo’s. De laatst aangeklikte kandidaat is actief op de kaart en in de export.'));
-      } else {
-        sec.appendChild(el('div', 'hintline',
-          'Klik een kandidaat om hem te kiezen; alleen de gekozen staat open.'));
-      }
-      var cl = el('div', 'cr-list');
+      sec.appendChild(el('div', 'hintline', bothLoops
+        ? 'Kies één kandidaat per loop. Beide staan bij Oligo’s. Klik op een selectie om die voor de kaart en export te gebruiken.'
+        : 'Klik op een kandidaat om die te selecteren. Details kun je apart openen.'));
+      var summary = el('div', 'cr-summary');
+      summary.id = 'cr-summary-' + idx;
+      summary.setAttribute('role', 'status');
+      sec.appendChild(summary);
+      var cl = el('div', bothLoops ? 'loop-columns' : 'cr-list');
       cl.id = 'cr-' + idx;
+      var groups = {};
+      if (bothLoops) {
+        ['loopF', 'loopB'].forEach(function (region) {
+          var group = el('section', 'loop-group ' + region);
+          var title = el('h3', '', loopLabel({region: region}));
+          title.id = region + '-' + idx;
+          group.setAttribute('aria-labelledby', title.id);
+          group.appendChild(title);
+          groups[region] = el('div', 'cr-list');
+          group.appendChild(groups[region]);
+          cl.appendChild(group);
+        });
+      }
       s.crispr.slice(0, shown).forEach(function (site, k) {
-        cl.appendChild(crRow(site, k, idx));
+        var list = groups[site.region] || cl;
+        var chosen = bothLoops ? !list.childElementCount : k === state.pick[idx];
+        list.appendChild(crRow(site, k, idx, chosen));
       });
       sec.appendChild(cl);
     }
@@ -1679,13 +1677,12 @@ details.cat > ul { margin: 0 0 8px; }
     return uit;
   }
 
-  function crRow(site, k, idx) {
+  function crRow(site, k, idx, gekozen) {
     var b = el('div', 'cr-row');
     var select = el('button', 'cr-select');
     select.type = 'button';
-    var gekozen = k === (state.pick[idx] || 0);
+    b.dataset.candidate = k;
     select.setAttribute('aria-pressed', String(gekozen));
-    select.setAttribute('aria-expanded', String(gekozen));
     b.appendChild(select);
     select.appendChild(el('div', 'idx', String(k + 1)));
     var body = el('div');
@@ -1693,7 +1690,8 @@ details.cat > ul { margin: 0 0 8px; }
     head.innerHTML = '<span>' + site.region + '</span><span>streng ' + site.strand + '</span>' +
       '<span>' + (off(site.start) + 1) + '&ndash;' + off(site.end) + '</span>' +
       '<span>GC ' + site.gc.toFixed(1) + '%</span><span>score ' + site.score.toFixed(2) +
-      '</span>' + crMerk(site) + '<span class="cr-chev">&#9662;</span>';
+      '</span>' + crMerk(site);
+    head.appendChild(el('span', 'loop-status'));
     body.appendChild(head);
     var sq = el('div', 'cr-seq');
     var pamFirst = state.crSt.pam_side === 5;
@@ -1702,10 +1700,20 @@ details.cat > ul { margin: 0 0 8px; }
       : site.protospacer + '<span class="pam">' + site.pam + '</span>';
     body.appendChild(sq);
 
-    /* Vanaf hier alleen zichtbaar als deze kandidaat gekozen is. */
     var det = el('div', 'cr-detail');
-    det.hidden = !gekozen;
-    b.appendChild(det);
+    det.id = 'cr-detail-' + idx + '-' + k;
+    det.hidden = true;
+    var toggle = el('button', 'cr-toggle', 'Details');
+    toggle.type = 'button';
+    toggle.setAttribute('aria-controls', det.id);
+    toggle.setAttribute('aria-label', 'Details kandidaat ' + (k + 1));
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.appendChild(el('span', 'cr-chev'));
+    toggle.onclick = function () {
+      det.hidden = !det.hidden;
+      toggle.setAttribute('aria-expanded', String(!det.hidden));
+    };
+    b.appendChild(toggle);
 
     var spacer = el('div', 'cr-full');
     spacer.textContent = "spacer 5'-" + site.spacer_rna + "-3'   (" +
@@ -1721,13 +1729,13 @@ details.cat > ul { margin: 0 0 8px; }
         site.spacer_rna + "</b>-3'";
       det.appendChild(fd);
     } else {
-      det.appendChild(el('div', 'cr-note conflict',
+      b.appendChild(el('div', 'cr-note conflict',
         'Geen scaffold ingevuld, dus alleen de spacer. Plak het scaffold van je leverancier in het veld links om hier een compleet bestelbaar crRNA te krijgen.'));
     }
     if (site.conflict) {
-      det.appendChild(el('div', 'cr-note conflict', 'Conflict: laat primer ' + site.conflict + ' weg als je dit crRNA kiest.'));
+      b.appendChild(el('div', 'cr-note conflict', 'Conflict: laat primer ' + site.conflict + ' weg als je dit crRNA kiest.'));
     }
-    if (site.note) det.appendChild(el('div', 'cr-note', site.note));
+    if (site.note) b.appendChild(el('div', 'cr-note', site.note));
     var btns = el('div', 'btnrow');
     btns.style.marginTop = '7px';
     if (full) {
@@ -1756,17 +1764,15 @@ details.cat > ul { margin: 0 0 8px; }
     });
     btns.appendChild(cp);
     det.appendChild(btns);
+    b.appendChild(det);
     select.appendChild(body);
     select.addEventListener('click', function () {
       state.pick[idx] = k;
-      var rows = document.getElementById('cr-' + idx).children;
-      for (var i = 0; i < rows.length; i++) {
-        var choice = rows[i].querySelector('.cr-select');
-        choice.setAttribute('aria-pressed', String(i === k));
-        choice.setAttribute('aria-expanded', String(i === k));
-        var d = rows[i].querySelector('.cr-detail');
-        if (d) d.hidden = i !== k;
-      }
+      // De selectie in de andere kolom blijft staan.
+      b.parentElement.querySelectorAll('.cr-row').forEach(function (row) {
+        var choice = row.querySelector('.cr-select');
+        choice.setAttribute('aria-pressed', String(row === b));
+      });
       var s = state.res[idx];
       drawSeq(s, idx);
       syncKeuze(s, idx);
@@ -1787,27 +1793,35 @@ details.cat > ul { margin: 0 0 8px; }
     var old = list.querySelector('.alternative');
     if (old) old.remove();
     vulCrrnaRegel(active, site);
+    if (!site) return;
+    var candidates = $('cr-' + idx);
+    var summary = $('cr-summary-' + idx);
+    var other;
+    summary.replaceChildren();
+    candidates.querySelectorAll('.cr-select').forEach(function (choice) {
+      var n = Number(choice.parentElement.dataset.candidate);
+      var candidate = s.crispr[n];
+      var selected = choice.getAttribute('aria-pressed') === 'true';
+      choice.querySelector('.loop-status').textContent = selected ? '✓ Geselecteerd' : '';
+      if (!selected) return;
+      var name = isLoop(candidate) ? loopLabel(candidate) : 'Core';
+      summary.appendChild(el('strong', candidate.region, name + ' #' + (n + 1)));
+      if (candidate !== site) other = candidate;
+    });
+    if (other) summary.appendChild(el('span', '', 'Kaart en export · ' +
+      loopLabel(site) + ' #' + (state.pick[idx] + 1)));
     if (site && (site.region === 'loopF' || site.region === 'loopB')) {
       var badge = list.closest('.set').querySelector('.badge');
       if (badge) badge.textContent = 'crRNA in ' + site.region;
-      // De twee menu's bewaren de keuze per set. Alleen de actieve keuze stuurt de export.
-      var current = $(site.region + '-' + idx);
-      var opposite = $((site.region === 'loopF' ? 'loopB' : 'loopF') + '-' + idx);
-      if (current) {
-        current.value = state.pick[idx];
-        current.previousElementSibling.textContent = loopLabel(site) + ' · actief';
-        opposite.previousElementSibling.textContent = loopLabel(s.crispr[opposite.value]);
-      }
-      var other = opposite && s.crispr[opposite.value];
       if (other) {
         var option = el('div', 'oligo');
         vulCrrnaRegel(option, other);
         option.classList.add('alternative');
         var n = s.crispr.indexOf(other);
-        var choose = el('button', 'choose-loop', 'Kies ' + loopLabel(other));
+        var choose = el('button', 'choose-loop', loopLabel(other) + ' voor kaart en export');
         choose.type = 'button';
         choose.addEventListener('click', function () {
-          $('cr-' + idx).children[n].querySelector('.cr-select').click();
+          candidates.querySelector('[data-candidate="' + n + '"] .cr-select').click();
           active.querySelector('summary').focus({preventScroll: true});
         });
         option.appendChild(choose);
