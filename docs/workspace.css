@@ -263,3 +263,6 @@ button svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.
   #settings #btn-demo {padding-inline:6px}
   #query {font-size:16px}
 }
+#section-placement fieldset {margin-bottom:12px}
+#crispr-advanced > summary {color:var(--accent);font-size:13px;padding-block:8px;gap:8px}
+#crispr-advanced[open] > summary {margin-bottom:4px}

@@ -35,7 +35,7 @@ const workspaceLayout = (() => {
   };
   paint();
 
-  for (const section of form.querySelectorAll('details')) {
+  for (const section of form.querySelectorAll('.pad > details')) {
     const key = 'open.' + section.id;
     const saved = read(key);
     if (saved !== null) section.open = saved === 'true';
@@ -91,8 +91,9 @@ const workspaceLayout = (() => {
 
   form.addEventListener('invalid', event => {
     settings(true);
-    const group = event.target.closest('details');
-    if (group) group.open = true;
+    for (let group = event.target.closest('details'); group; group = group.parentElement.closest('details')) {
+      group.open = true;
+    }
   }, true);
   function showResults() {
     if (panel.open) settings(false);

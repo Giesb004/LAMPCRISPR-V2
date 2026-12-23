@@ -803,6 +803,14 @@ details.cat > ul { margin: 0 0 8px; }
             <div class="infotext" id="uitleg-replace" hidden>Het crRNA ligt over LF of LB heen, dus die ene loop-primer laat je weg. De core hoeft niet te groeien, wat het kortste amplicon oplevert &mdash; en korter amplificeert sneller. De prijs: je levert een loop-primer in, en het crRNA ligt naast de plek waar FIP of BIP elke ronde opnieuw aanhecht.</div>
           </div>
         </fieldset>
+
+        <div class="row">
+          <div>
+            <label for="minsites">Minimaal aantal crRNA-opties per set<button type="button" class="infobtn" data-info="uitleg-minsites" aria-expanded="false" aria-controls="uitleg-minsites" title="uitleg">i</button></label>
+            <input type="number" id="minsites" value="1" min="1" max="8" step="1" style="max-width:110px">
+          </div>
+        </div>
+        <div class="infotext" id="uitleg-minsites" hidden>Een set met maar &eacute;&eacute;n bruikbare crRNA-plek is kwetsbaar: werkt dat ene crRNA nat niet, dan kun je de hele set weggooien. Zet dit hoger en je ziet alleen sets met minstens zoveel plekken. Het is een <em>filter</em>, geen voorkeur: het LAMP-ontwerp verandert er niet door en de volgorde van de sets ook niet &mdash; er vallen alleen sets af. Je ruilt dus LAMP-kwaliteit in voor reserve, en je ziet precies hoeveel aan de score. Lukt het gevraagde aantal nergens, dan zakt het programma terug en meldt dat.</div>
         </details>
 
         <details class="group" id="section-crispr" open>
@@ -815,49 +823,45 @@ details.cat > ul { margin: 0 0 8px; }
           </div>
         </div>
         <div class="infotext" id="enznote" hidden></div>
-        <div class="row three">
-          <div>
-            <label for="pam">PAM (IUPAC)</label>
-            <input type="text" id="pam" value="NTTN" spellcheck="false">
-          </div>
-          <div>
-            <label for="pamside">PAM-zijde</label>
-            <select id="pamside">
-              <option value="5">5' (Cas12a)</option>
-              <option value="3">3' (Cas9)</option>
-            </select>
-          </div>
-          <div>
-            <label for="crgc">crRNA GC%</label>
-            <input type="text" id="crgc" value="25-70" spellcheck="false">
-          </div>
-        </div>
-        <div class="row two">
-          <div>
-            <label for="spmin">Spacer min (nt)</label>
-            <input type="number" id="spmin" value="20" min="15" max="30">
-          </div>
-          <div>
-            <label for="spmax">Spacer max (nt)</label>
-            <input type="number" id="spmax" value="23" min="15" max="30">
-          </div>
-        </div>
 
-        <div class="row">
-          <div>
-            <label for="scaffold">crRNA-scaffold &mdash; komt 5' van de spacer</label>
-            <textarea id="scaffold" class="mini" spellcheck="false" placeholder="leeg = alleen de spacer tonen"></textarea>
-            <div class="hintline" id="scaffoldlen"></div>
+        <details id="crispr-advanced">
+          <summary>Geavanceerde CRISPR-instellingen</summary>
+          <div class="row three">
+            <div>
+              <label for="pam">PAM (IUPAC)</label>
+              <input type="text" id="pam" value="NTTN" spellcheck="false">
+            </div>
+            <div>
+              <label for="pamside">PAM-zijde</label>
+              <select id="pamside">
+                <option value="5">5' (Cas12a)</option>
+                <option value="3">3' (Cas9)</option>
+              </select>
+            </div>
+            <div>
+              <label for="crgc">crRNA GC%</label>
+              <input type="text" id="crgc" value="25-70" spellcheck="false">
+            </div>
           </div>
-        </div>
+          <div class="row two">
+            <div>
+              <label for="spmin">Spacer min (nt)</label>
+              <input type="number" id="spmin" value="20" min="15" max="30">
+            </div>
+            <div>
+              <label for="spmax">Spacer max (nt)</label>
+              <input type="number" id="spmax" value="23" min="15" max="30">
+            </div>
+          </div>
 
-        <div class="row">
-          <div>
-            <label for="minsites">Minimaal aantal crRNA-opties per set<button type="button" class="infobtn" data-info="uitleg-minsites" aria-expanded="false" aria-controls="uitleg-minsites" title="uitleg">i</button></label>
-            <input type="number" id="minsites" value="1" min="1" max="8" step="1" style="max-width:110px">
+          <div class="row">
+            <div>
+              <label for="scaffold">crRNA-scaffold &mdash; komt 5' van de spacer</label>
+              <textarea id="scaffold" class="mini" spellcheck="false" placeholder="leeg = alleen de spacer tonen"></textarea>
+              <div class="hintline" id="scaffoldlen"></div>
+            </div>
           </div>
-        </div>
-        <div class="infotext" id="uitleg-minsites" hidden>Een set met maar &eacute;&eacute;n bruikbare crRNA-plek is kwetsbaar: werkt dat ene crRNA nat niet, dan kun je de hele set weggooien. Zet dit hoger en je ziet alleen sets met minstens zoveel plekken. Het is een <em>filter</em>, geen voorkeur: het LAMP-ontwerp verandert er niet door en de volgorde van de sets ook niet &mdash; er vallen alleen sets af. Je ruilt dus LAMP-kwaliteit in voor reserve, en je ziet precies hoeveel aan de score. Lukt het gevraagde aantal nergens, dan zakt het programma terug en meldt dat.</div>
+        </details>
         </details>
 
         <details class="group" id="section-reaction" open>
