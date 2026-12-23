@@ -1350,7 +1350,7 @@ details.cat > ul { margin: 0 0 8px; }
     data.sets.forEach(syncKeuze);
     workspace.results(box, function (i) {
       drawSeq(data.sets[i], i);
-    });
+    }, copy);
   }
 
   // ---------------- een set ----------------
@@ -1466,8 +1466,8 @@ details.cat > ul { margin: 0 0 8px; }
       d.innerHTML =
         (metNaam ? '<span class="pnm"><span class="chip" style="background:var(--c-' +
           REGION_STYLE[o.name] + ')"></span>' + label(o.name) + '</span>' : '') +
-        '<span>' + (off(o.start) + 1) + '&ndash;' + off(o.end) + '</span>' +
-        '<span>' + o.strand + '</span>' +
+        '<span>Positie ' + (off(o.start) + 1) + '&ndash;' + off(o.end) + '</span>' +
+        '<span>Streng ' + o.strand + '</span>' +
         '<span>' + o.length + ' nt</span>' +
         '<span class="tmv">Tm ' + o.tm.toFixed(1) + (o.relaxed ? ' !' : '') + '</span>' +
         '<span>GC ' + o.gc.toFixed(1) + '</span>' +
@@ -1689,11 +1689,14 @@ details.cat > ul { margin: 0 0 8px; }
   }
 
   function crRow(site, k, idx) {
-    var b = el('button', 'cr-row');
-    b.type = 'button';
+    var b = el('div', 'cr-row');
+    var select = el('button', 'cr-select');
+    select.type = 'button';
     var gekozen = k === (state.pick[idx] || 0);
-    b.setAttribute('aria-pressed', gekozen ? 'true' : 'false');
-    b.appendChild(el('div', 'idx', String(k + 1)));
+    select.setAttribute('aria-pressed', String(gekozen));
+    select.setAttribute('aria-expanded', String(gekozen));
+    b.appendChild(select);
+    select.appendChild(el('div', 'idx', String(k + 1)));
     var body = el('div');
     var head = el('div', 'cr-head');
     head.innerHTML = '<span>' + site.region + '</span><span>streng ' + site.strand + '</span>' +
@@ -1711,7 +1714,7 @@ details.cat > ul { margin: 0 0 8px; }
     /* Vanaf hier alleen zichtbaar als deze kandidaat gekozen is. */
     var det = el('div', 'cr-detail');
     det.hidden = !gekozen;
-    body.appendChild(det);
+    b.appendChild(det);
 
     var spacer = el('div', 'cr-full');
     spacer.textContent = "spacer 5'-" + site.spacer_rna + "-3'   (" +
@@ -1762,12 +1765,14 @@ details.cat > ul { margin: 0 0 8px; }
     });
     btns.appendChild(cp);
     det.appendChild(btns);
-    b.appendChild(body);
-    b.addEventListener('click', function () {
+    select.appendChild(body);
+    select.addEventListener('click', function () {
       state.pick[idx] = k;
       var rows = document.getElementById('cr-' + idx).children;
       for (var i = 0; i < rows.length; i++) {
-        rows[i].setAttribute('aria-pressed', i === k ? 'true' : 'false');
+        var choice = rows[i].querySelector('.cr-select');
+        choice.setAttribute('aria-pressed', String(i === k));
+        choice.setAttribute('aria-expanded', String(i === k));
         var d = rows[i].querySelector('.cr-detail');
         if (d) d.hidden = i !== k;
       }

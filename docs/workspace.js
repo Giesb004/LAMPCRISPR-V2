@@ -8,62 +8,119 @@ const workspace = (() => {
     return node;
   };
 
-  function table(headings) {
-    const grid = create('table', 'grid');
-    const row = grid.createTHead().insertRow();
-    headings.forEach(label => {
-      const th = create('th', '', label);
-      th.scope = 'col';
-      row.append(th);
-    });
-    grid.createTBody();
-    return grid;
+  function disclosure(title, cls) {
+    const details = create('details', cls);
+    details.append(create('summary', '', title));
+    return details;
   }
 
-  // Behoud de volledige oligo-elementen, inclusief hun ID en kopieerknoppen.
-  function tables(section, quality) {
-    const list = section.querySelector('.oligos');
-    const orders = table(['Oligo', 'Sequentie en eigenschappen']);
-    const metrics = table(['Primer', 'Positie', 'Streng', 'Lengte', 'Tm', 'GC', '3′ΔG']);
-    list.before(orders);
-    quality.append(metrics);
-    for (const item of [...list.children]) {
-      const row = orders.tBodies[0].insertRow();
-      const name = item.querySelector('.nm');
-      row.insertCell().append(name.cloneNode(true));
-      row.insertCell().append(item);
-      for (const tm of item.querySelectorAll('.tmv')) {
-        const tr = metrics.tBodies[0].insertRow();
-        const fields = [...tm.parentElement.children];
-        if (!fields[0].matches('.pnm')) tr.insertCell().append(name.cloneNode(true));
-        fields.forEach(field => tr.insertCell().append(field.cloneNode(true)));
-        if (tm.parentElement.matches('.rel')) tr.className = 'rel';
-      }
+  function compactHeader(card) {
+    const stats = card.querySelector('.stats');
+    const extra = disclosure('Setdetails', 'set-extra');
+    const metrics = create('div', 'stats');
+    // Houd de volledige maat met het waarschuwingsteken in de kop.
+    for (const field of [...stats.children].slice(2)) {
+      if (!field.querySelector('.buiten')) metrics.append(field);
     }
-    list.remove();
+    extra.append(metrics);
+    for (const fact of document.querySelectorAll('#facts > span:nth-child(n+3)')) {
+      metrics.append(fact.cloneNode(true));
+    }
+    stats.parentElement.append(extra);
   }
 
-  function prepare(card, index, redraw) {
+  function compactCandidates(section) {
+    for (const row of section.querySelectorAll('.cr-row')) {
+      const header = row.querySelector('.cr-head');
+      const [, strand, , gc] = header.children;
+      const properties = create('div', 'cr-properties');
+      properties.append(strand, gc);
+      row.querySelector('.cr-detail').prepend(properties);
+      header.querySelector('.cr-chev').textContent = '';
+    }
+  }
+
+  function copyIcon(button, label) {
+    button.classList.add('copy-icon');
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    const status = create('span', 'sr');
+    status.setAttribute('role', 'status');
+    button.after(status);
+    const original = button.textContent;
+    new MutationObserver(() => {
+      const feedback = button.textContent === original ? '' : button.textContent;
+      status.textContent = feedback;
+      button.title = feedback || label;
+      button.classList.toggle('copied', feedback === 'gekopieerd');
+      button.classList.toggle('failed', feedback === 'selecteer zelf');
+    }).observe(button, { childList: true });
+  }
+
+  function oligoRow(item, copy) {
+    const head = item.querySelector(':scope > .olig-head');
+    if (!head) return;
+    const name = head.querySelector('.nm');
+    const sequence = item.querySelector('.olig-seq');
+    if (item.classList.contains('none')) return;
+    const details = disclosure('', 'oligo-details');
+    const summary = details.querySelector('summary');
+    summary.append(name, sequence);
+    const parts = item.querySelector('.olig-parts');
+    details.append(head);
+    if (parts) details.append(parts);
+    item.prepend(details);
+    // De bestaande crRNA-knop kopieert de gekozen spacer met het eventuele scaffold.
+    const actions = item.querySelector('.btnrow');
+    const button = actions ? actions.querySelector('button') : create('button', 'copy-sequence', 'Kopieer');
+    if (!actions) button.onclick = () => copy(sequence.textContent, button);
+    item.append(button);
+    if (actions) actions.remove();
+    const label = actions ? button.textContent.slice(5) : name.textContent;
+    copyIcon(button, label + ' kopiëren');
+    for (const flag of details.querySelectorAll('.rel .tmv')) {
+      const warning = flag.cloneNode(true);
+      warning.classList.add('tm-warning');
+      summary.append(warning);
+    }
+  }
+
+  function prepare(card, index, redraw, copy) {
     const body = card.querySelector('.set-body');
     const [overview, cr, orders] = body.children;
-    const quality = create('div', 'section quality');
+    compactHeader(card);
+    compactCandidates(cr);
+    const quality = disclosure('Kwaliteitscontrole gehele set', 'quality');
     const tabs = create('div', 'tabs');
     const alerts = create('div', 'alerts');
     const selected = create('div', 'selected-notes');
     selected.setAttribute('aria-live', 'polite');
     alerts.append(selected);
-    for (const item of orders.querySelectorAll(':scope > .duplex, :scope > .conflict')) {
-      (item.matches('.conflict') || item.querySelector('.let') ? alerts : quality).append(item);
+    for (const note of orders.querySelectorAll(':scope > .conflict')) alerts.append(note);
+    const checks = [...orders.querySelectorAll(':scope > .duplex')];
+    if (checks.length) orders.querySelector('.oligos').after(quality);
+    // Verplaats de oorspronkelijke meldingen met hun infoknop, zonder dubbele ID's.
+    function showChecks() {
+      for (const check of checks) {
+        const pinned = check.querySelector('.let') && (orders.hidden || !quality.open);
+        (pinned ? alerts : quality).append(check);
+      }
     }
-    tables(orders, quality);
-    const panels = [overview, cr, orders, quality];
+    quality.ontoggle = showChecks;
+    for (const item of orders.querySelectorAll('.oligo')) oligoRow(item, copy);
+    for (const btn of cr.querySelectorAll('.cr-detail button')) {
+      if (btn.textContent.startsWith('copy ')) {
+        btn.textContent = btn.textContent.slice(5);
+        copyIcon(btn, btn.textContent + ' kopiëren');
+      }
+    }
+    const panels = [overview, cr, orders];
     body.prepend(tabs, alerts);
-    body.append(quality);
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', 'Set ' + (index + 1));
     function warnings() {
       selected.replaceChildren();
-      for (const note of cr.querySelectorAll('[aria-pressed=true] .cr-note, [aria-pressed=true] .cr-let, :scope > .cr-note')) {
+      for (const note of cr.querySelectorAll('.cr-row:has([aria-pressed=true]) .cr-note, [aria-pressed=true] .cr-let, :scope > .cr-note')) {
         const line = note.cloneNode(true);
         if (line.title) {
           line.tabIndex = 0;
@@ -72,7 +129,12 @@ const workspace = (() => {
         selected.append(line);
       }
     }
-    cr.addEventListener('click', warnings);
+    cr.addEventListener('click', event => {
+      if (!event.target.closest('.cr-select')) return;
+      // syncKeuze heeft de crRNA-regel opnieuw gevuld.
+      oligoRow(document.getElementById('ord-' + index + '-crRNA'), copy);
+      warnings();
+    });
     warnings();
     function show(n) {
       panels.forEach((panel, i) => {
@@ -81,9 +143,10 @@ const workspace = (() => {
         tabs.children[i].setAttribute('aria-selected', i === n);
       });
       selected.hidden = n === 1;
+      showChecks();
       if (!n && !card.hidden) redraw(index);
     }
-    ['Overzicht', 'crRNA', "Oligo’s", 'Kwaliteitscontrole'].forEach((label, i) => {
+    ['Overzicht', 'crRNA', "Oligo's"].forEach((label, i) => {
       const tab = create('button', '', label);
       const panel = panels[i];
       panel.id = 'panel-' + index + '-' + i;
@@ -95,7 +158,8 @@ const workspace = (() => {
       panel.tabIndex = 0;
       tab.onclick = () => show(i);
       tab.onkeydown = event => {
-        const next = {ArrowLeft: (i+3)%4, ArrowRight: (i+1)%4, Home: 0, End: 3}[event.key];
+        const count = panels.length;
+        const next = {ArrowLeft: (i+count-1)%count, ArrowRight: (i+1)%count, Home: 0, End: count-1}[event.key];
         if (next === undefined) return;
         event.preventDefault();
         tabs.children[next].focus();
@@ -107,7 +171,7 @@ const workspace = (() => {
     return () => { if (!overview.hidden) redraw(index); };
   }
 
-  function results(box, redraw) {
+  function results(box, redraw, copy) {
     workspaceLayout.showResults();
     const cards = [...box.querySelectorAll('.set')];
     const strip = create('div', 'choices');
@@ -130,7 +194,7 @@ const workspace = (() => {
         button.scrollIntoView({block:'nearest', inline:'nearest'});
       };
       strip.append(button);
-      return prepare(card, index, redraw);
+      return prepare(card, index, redraw, copy);
     });
     if (mobile.matches) window.scrollTo(0, 0);
   }
