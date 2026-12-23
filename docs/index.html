@@ -550,7 +550,7 @@ details.cat > ul { margin: 0 0 8px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 
-<link rel="stylesheet" href="workspace.css?v=dual-selection">
+<link rel="stylesheet" href="workspace.css?v=loop-labels">
 <script src="engine.js"></script>
 
 <div class="shell">
@@ -1684,7 +1684,7 @@ details.cat > ul { margin: 0 0 8px; }
   }
 
   function crRow(site, k, idx, gekozen) {
-    var b = el('div', 'cr-row');
+    var b = el('div', 'cr-row' + (isLoop(site) ? ' ' + site.region : ''));
     var select = el('button', 'cr-select');
     select.type = 'button';
     b.dataset.candidate = k;
@@ -1693,7 +1693,7 @@ details.cat > ul { margin: 0 0 8px; }
     select.appendChild(el('div', 'idx', String(k + 1)));
     var body = el('div');
     var head = el('div', 'cr-head');
-    head.innerHTML = '<span>' + site.region + '</span><span>streng ' + site.strand + '</span>' +
+    head.innerHTML = '<span>' + (isLoop(site) ? loopLabel(site) : site.region) + '</span><span>streng ' + site.strand + '</span>' +
       '<span>' + (off(site.start) + 1) + '&ndash;' + off(site.end) + '</span>' +
       '<span>GC ' + site.gc.toFixed(1) + '%</span><span>score ' + site.score.toFixed(2) +
       '</span>' + crMerk(site);
@@ -1815,7 +1815,8 @@ details.cat > ul { margin: 0 0 8px; }
     });
     var badge = firstRow.closest('.set').querySelector('.badge');
     if (badge && isLoop(selected[0].site)) {
-      badge.textContent = 'crRNA in ' + selected.map(function (item) { return loopLabel(item.site); }).join(' en ');
+      badge.textContent = 'crRNA in ';
+      appendSelectionLabels(badge, selected, false);
     }
     // Toon de bestaande overlapinformatie voor alle gekozen kandidaten.
     ['LF', 'LB'].forEach(function (nm) {
@@ -1835,6 +1836,17 @@ details.cat > ul { margin: 0 0 8px; }
     return site.region === 'loopF' ? 'LoopF' : 'LoopB';
   }
 
+  // Alleen voor de zichtbare labels. De export zelf bevat platte tekst.
+  function appendSelectionLabels(node, selected, numbered) {
+    selected.forEach(function (item, i) {
+      if (i) node.appendChild(document.createTextNode(' en '));
+      var site = item.site;
+      var name = isLoop(site) ? loopLabel(site) : 'Core';
+      node.appendChild(el('span', isLoop(site) ? 'loop-name ' + site.region : '',
+        name + (numbered ? ' #' + item.id : '')));
+    });
+  }
+
   function vulCrrnaRegel(rij, site) {
     rij.replaceChildren();
     rij.className = 'oligo';
@@ -1848,6 +1860,7 @@ details.cat > ul { margin: 0 0 8px; }
       return;
     }
 
+    if (isLoop(site)) rij.className += ' ' + site.region;
     var scaf = state.crSt && state.crSt.scaffold ? state.crSt.scaffold : '';
     var vol = scaf + site.spacer_rna;
 
@@ -1969,8 +1982,21 @@ details.cat > ul { margin: 0 0 8px; }
         d.style.boxShadow = 'inset 0 0 0 1.5px var(--c-' + it.style + ')';
         d.style.color = 'var(--c-' + it.style + ')';
         d.style.fontWeight = '600';
-        d.textContent = it.text;
         d.title = it.text + (it.title ? ' · ' + it.title : '') + ' ' + (off(it.o.start) + 1) + '-' + off(it.o.end);
+        if (it.style === 'cr' && isLoop(it.o)) {
+          d.className += ' ' + it.o.region;
+          d.setAttribute('role', 'img');
+          d.setAttribute('aria-label', d.title);
+          // Alleen het opschrift krimpt. De breedte van het blok volgt de coördinaten.
+          var caption = el('span', 'track-caption');
+          caption.appendChild(el('span', 'track-type', 'crRNA · '));
+          caption.appendChild(el('span', 'track-prefix', 'Loop'));
+          caption.appendChild(el('span', '', loopLabel(it.o).slice(-1)));
+          caption.appendChild(el('span', 'track-id', ' #' + it.id));
+          d.appendChild(caption);
+        } else {
+          d.textContent = it.text;
+        }
         L.appendChild(d);
       });
       return L;
@@ -1990,7 +2016,7 @@ details.cat > ul { margin: 0 0 8px; }
     ]));
     var selected = selectedCandidates(s, idx);
     holder.appendChild(lane(selected.map(function (item) {
-      return { o: item.site, style: 'cr', text: 'crRNA', title: candidateLabel(s, item.id) };
+      return { o: item.site, style: 'cr', text: 'crRNA', id: item.id, title: candidateLabel(s, item.id) };
     })));
 
     var sc = el('div', 'scale');
@@ -2068,8 +2094,10 @@ details.cat > ul { margin: 0 0 8px; }
       var ca = Math.max(site.start, start), cb = Math.min(site.end, end);
       if (ca < cb) {
         var cw = cb - ca, c0c = ca - start;
-        var ctxt = strand === '+' ? 'crRNA \u2192' : '\u2190 crRNA';
-        if (ctxt.length > cw) ctxt = 'crRNA';
+        var name = isLoop(site) ? loopLabel(site) : 'crRNA';
+        var caption = isLoop(site) && cw >= 13 ? 'crRNA ' + name : name;
+        var ctxt = strand === '+' ? caption + ' \u2192' : '\u2190 ' + caption;
+        if (ctxt.length > cw) ctxt = name;
         if (ctxt.length <= cw) {
           var cat = strand === '+' ? c0c + cw - ctxt.length : c0c;
           var vrij = true;
@@ -2079,7 +2107,7 @@ details.cat > ul { margin: 0 0 8px; }
           if (vrij) {
             for (var q = 0; q < ctxt.length; q++) {
               chars[cat + q] = ctxt[q];
-              styles[cat + q] = 'cr';
+              styles[cat + q] = isLoop(site) ? site.region : 'cr';
             }
             any = true;
           }
@@ -2099,7 +2127,8 @@ details.cat > ul { margin: 0 0 8px; }
       while (j < n && styles[j] === st) { j++; }
       var sp = el('span');
       sp.textContent = chars.slice(i, j).join('');
-      if (st) sp.style.color = 'var(--c-' + st + ')';
+      if (st === 'loopF' || st === 'loopB') sp.className = 'loop-name ' + st;
+      else if (st) sp.style.color = 'var(--c-' + st + ')';
       line.appendChild(sp);
       i = j;
     }
@@ -2114,7 +2143,7 @@ details.cat > ul { margin: 0 0 8px; }
     line.appendChild(gut);
 
     var onStrand = function (i) {
-      return sites.some(function (site) {
+      return sites.find(function (site) {
         return site.strand === strand && i >= site.start && i < site.end;
       });
     };
@@ -2158,11 +2187,13 @@ details.cat > ul { margin: 0 0 8px; }
         sp.title = p.name + '  ' + (off(p.o.start) + 1) + '-' + off(p.o.end);
       }
       if (cr) {
-        // crRNA krijgt een streep boven, zodat het naast een primer leesbaar blijft
+        if (isLoop(cr)) sp.className += ' ' + cr.region;
+        // De bovenlijn volgt het crRNA. De primer behoudt zijn eigen achtergrond en onderlijn.
         shadow.push('inset 0 2px 0 0 var(--c-cr)');
         if (!p) sp.style.background = 'var(--c-cr-bg)';
         sp.style.fontWeight = '600';
-        sp.title = (p ? p.name + ' + ' : '') + 'crRNA-target';
+        sp.title = (p ? p.name + ' + ' : '') + 'crRNA-target' +
+          (isLoop(cr) ? ' · ' + loopLabel(cr) : '');
       }
       if (shadow.length) sp.style.boxShadow = shadow.join(', ');
       line.appendChild(sp);
@@ -2271,16 +2302,18 @@ details.cat > ul { margin: 0 0 8px; }
 
   function updateExportScope(s, idx) {
     var meta = selectionMetadata(s, idx);
-    var labels = selectedCandidates(s, idx).map(function (item) { return candidateLabel(s, item.id); });
-    var names = labels.join(' en ');
+    var selected = selectedCandidates(s, idx);
     var count = Math.min(s.crispr.length, JSON_CANDIDATE_LIMIT);
     var range = count === 1 ? '#1' : '#1 t/m #' + count;
     meta.jsonCandidateIds.slice(count).forEach(function (id) { range += ' + #' + id; });
-    $('table-scope-' + idx).textContent = count
-      ? (labels.length > 1 ? "2 crRNA’s · " : 'crRNA · ') + names : 'Geen crRNA';
-    $('json-scope-' + idx).textContent = count
-      ? 'Selectie · ' + names + '. Gegevens van ' + range + '.'
-      : 'Geen crRNA-kandidaten';
+    var table = $('table-scope-' + idx), json = $('json-scope-' + idx);
+    table.textContent = count ? (selected.length > 1 ? "2 crRNA’s · " : 'crRNA · ') : 'Geen crRNA';
+    json.textContent = count ? 'Selectie · ' : 'Geen crRNA-kandidaten';
+    if (count) {
+      appendSelectionLabels(table, selected, true);
+      appendSelectionLabels(json, selected, true);
+      json.appendChild(document.createTextNode('. Gegevens van ' + range + '.'));
+    }
   }
 
   function jsonOf(s, idx) {
