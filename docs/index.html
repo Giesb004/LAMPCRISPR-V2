@@ -9,16 +9,6 @@
 /* Layout: invoerkolom links (sticky op desktop), resultaten rechts; onder
    700px stapelt alles tot een kolom. */
 :root {
-  --bg: #f3f6f5;
-  --panel: #ffffff;
-  --panel-2: #eaefee;
-  --fg: #101e1d;
-  --fg-dim: #566a68;
-  --line: #d6dedc;
-  --line-soft: #e6ecea;
-  --accent: #0f6f68;
-  --accent-fg: #ffffff;
-  --accent-soft: #d8efec;
   --warn: #9a5b00;
   --warn-bg: #fdf0d8;
   --bad: #a3182f;
@@ -42,16 +32,6 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0c1312;
-    --panel: #131b1a;
-    --panel-2: #1a2423;
-    --fg: #e3eae8;
-    --fg-dim: #8fa19e;
-    --line: #253230;
-    --line-soft: #1c2726;
-    --accent: #2fd0bd;
-    --accent-fg: #06201d;
-    --accent-soft: #11332f;
     --warn: #f0c070;
     --warn-bg: #3a2c10;
     --bad: #ff9aa8;
@@ -70,16 +50,6 @@
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0c1312;
-  --panel: #131b1a;
-  --panel-2: #1a2423;
-  --fg: #e3eae8;
-  --fg-dim: #8fa19e;
-  --line: #253230;
-  --line-soft: #1c2726;
-  --accent: #2fd0bd;
-  --accent-fg: #06201d;
-  --accent-soft: #11332f;
   --warn: #f0c070;
   --warn-bg: #3a2c10;
   --bad: #ff9aa8;
@@ -359,7 +329,7 @@ fieldset legend { padding: 0; font-size: 12.5px; font-weight: 600; color: var(--
   padding: 1px 5px;
   border-radius: 3px;
 }
-.cr-goed { background: var(--accent-soft); color: var(--accent); }
+.cr-goed { background: var(--annotation-bg); color: var(--annotation); }
 .cr-let { background: var(--warn-bg); color: var(--warn); }
 /* Driehoekje achter een maat die buiten de gepubliceerde praktijk valt. Geen
    fout, wel iets om te zien. */
@@ -472,8 +442,8 @@ fieldset legend { padding: 0; font-size: 12.5px; font-weight: 600; color: var(--
   position: absolute;
   top: -1px;
   bottom: -1px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent);
+  background: var(--annotation-bg);
+  border: 1px solid var(--annotation);
   border-radius: 2px;
 }
 .loccap { font-family: var(--mono); font-size: 10px; color: var(--fg-dim); margin-bottom: 10px; font-variant-numeric: tabular-nums; }
@@ -586,9 +556,7 @@ details.cat > ul { margin: 0 0 8px; }
   <header class="top">
     <div>
       <div class="brand">
-        <svg class="logo" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-          <path d="M4 26C4 9 28 23 28 6M6 4C23 4 9 28 26 28M6 19l7 7M19 6l7 7M11 16l5 5M16 11l5 5"/>
-        </svg>
+        <svg class="logo" aria-hidden="true" viewBox="0 0 234 100"><use href="mark.svg#symbol"/></svg>
         <h1>LAMP<span>CRISPR</span></h1>
         <span class="ver" id="ver">engine 0.1.0</span>
       </div>

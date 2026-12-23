@@ -1,3 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="#0c9387" stroke-width="2.4" stroke-linecap="round">
-          <path d="M4 26C4 9 28 23 28 6M6 4C23 4 9 28 26 28M6 19l7 7M19 6l7 7M11 16l5 5M16 11l5 5"/>
-        </svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 234 100">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      :root { --strand:#e3f3ff; --enzyme:#30b9ed; --cut:#00365f }
+    }
+  </style>
+  <g id="symbol" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="var(--strand,#00365f)" stroke-width="9"
+      d="M92 37H85Q72 37 61 26A33 33 0 1 0 61 72Q67 65 74 64M174 25A33 33 0 1 1 174 73Q168 67 161 65"/>
+    <path stroke="var(--enzyme,#00a5df)" stroke-width="6"
+      d="M23 36V62M38 30V68M54 36V62M181 36V62M196 30V68M211 36V62"/>
+    <path fill="var(--enzyme,#00a5df)"
+      d="M92 47C92 21 112 2 139 2C171 2 190 49 146 73C132 105 82 106 75 78Q70 60 92 47Z"/>
+    <g stroke="var(--cut,#fff)" stroke-width="4">
+      <path d="M86 79Q98 61 113 62H135Q144 62 149 57M91 74l4 5m2-10 3 6m4-10 2 6m6-8v7m8-7v7m8-7v7m8-7v7"/>
+      <ellipse cx="118" cy="37" rx="5" ry="4"/>
+      <ellipse cx="130" cy="53" rx="4" ry="5"/>
+      <path stroke-width="5" d="M123 37L155 33M132 48L146 19"/>
+    </g>
+  </g>
+</svg>
