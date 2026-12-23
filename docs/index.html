@@ -389,7 +389,8 @@ fieldset legend { padding: 0; font-size: 12.5px; font-weight: 600; color: var(--
 .olig-seq { font-family: var(--mono); font-size: 12.5px; word-break: break-all; margin-top: 2px; line-height: 1.5; }
 .olig-seq .deel { padding: 1px 0; border-radius: 2px; }
 .oligo.none .olig-seq { color: var(--fg-dim); font-family: var(--sans); font-size: 12px; }
-.oligo.conflict .olig-seq { text-decoration: line-through; color: var(--fg-dim); }
+.oligo.conflict:not(.paired) .olig-seq { text-decoration: line-through; color: var(--fg-dim); }
+.oligo.conflict.paired .nm { color: var(--warn); }
 .olig-parts { margin-top: 3px; font-family: var(--mono); font-size: 11px; color: var(--fg-dim); font-variant-numeric: tabular-nums; }
 .olig-parts > div { display: flex; flex-wrap: wrap; gap: 1px 9px; }
 .olig-parts .pnm { color: var(--fg); font-weight: 600; min-width: 34px; }
@@ -549,7 +550,7 @@ details.cat > ul { margin: 0 0 8px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 
-<link rel="stylesheet" href="workspace.css">
+<link rel="stylesheet" href="workspace.css?v=dual-selection">
 <script src="engine.js"></script>
 
 <div class="shell">
@@ -970,7 +971,7 @@ details.cat > ul { margin: 0 0 8px; }
 </div>
 
 <script src="layout.js"></script>
-<script src="workspace.js"></script>
+<script src="workspace.js?v=dual-selection"></script>
 <script>
 (function () {
   'use strict';
@@ -1495,12 +1496,13 @@ details.cat > ul { margin: 0 0 8px; }
       }
       ol.appendChild(d);
     });
-    /* Het gekozen crRNA hoort bij wat je bestelt, dus het staat in dezelfde
-       lijst. De inhoud wordt door syncKeuze gezet en ververst zodra je een
-       andere kandidaat aanklikt. */
-    var crRij = el('div', 'oligo');
-    crRij.id = 'ord-' + idx + '-crRNA';
-    ol.appendChild(crRij);
+    // Eén vaste regel per selectie. Zo blijft de andere regel open bij een wijziging.
+    var selected = selectedCandidates(s, idx);
+    for (var r = 0; r < Math.max(1, selected.length); r++) {
+      var crRij = el('div', 'oligo');
+      crRij.id = 'ord-' + idx + '-crRNA' + (r ? '-' + r : '');
+      ol.appendChild(crRij);
+    }
     sec.appendChild(ol);
 
     var hasRel = E.setOligos(s).some(function (o) { return o.relaxed; });
@@ -1617,7 +1619,7 @@ details.cat > ul { margin: 0 0 8px; }
       sec.appendChild(el('div', 'cr-note', 'Geen PAM-plek gevonden in de core- of loop-regio\'s.'));
     } else {
       sec.appendChild(el('div', 'hintline', bothLoops
-        ? 'Kies één kandidaat per loop. JSON bewaart beide nummers. De kaart en de tabel gebruiken de laatst aangeklikte kandidaat.'
+        ? 'Kies één kandidaat per loop. Beide keuzes staan op de kaart, in de oligotabel en in JSON.'
         : 'Klik op een kandidaat om die te selecteren. Details kun je apart openen.'));
       var summary = el('div', 'cr-summary');
       summary.id = 'cr-summary-' + idx;
@@ -1775,7 +1777,6 @@ details.cat > ul { margin: 0 0 8px; }
     select.addEventListener('click', function () {
       var selection = state.selections[idx];
       selection.ids[site.region] = k + 1;
-      selection.focusRegion = site.region;
       var s = state.res[idx];
       drawSeq(s, idx);
       syncKeuze(s, idx);
@@ -1785,61 +1786,44 @@ details.cat > ul { margin: 0 0 8px; }
     return b;
   }
 
-  /* Streept de loop-primer door die je moet laten vallen voor het gekozen
-   * crRNA, zodat hij niet per ongeluk mee besteld wordt. */
-  /* Alles wat van de gekozen kandidaat afhangt op een plek bijwerken: de
-     doorgestreepte loop-primer en de crRNA-regel in de bestellijst. */
   function syncKeuze(s, idx) {
-    var site = pickedSite(s, idx);
-    var active = $('ord-' + idx + '-crRNA');
-    var list = active.parentElement;
-    var old = list.querySelector('.alternative');
-    if (old) old.remove();
-    var selection = state.selections[idx];
+    var selected = selectedCandidates(s, idx);
+    var firstRow = $('ord-' + idx + '-crRNA');
     updateExportScope(s, idx);
-    vulCrrnaRegel(active, site);
-    if (!site) return;
+    if (!selected.length) {
+      vulCrrnaRegel(firstRow, null);
+      return;
+    }
     var candidates = $('cr-' + idx);
     var summary = $('cr-summary-' + idx);
-    var other;
     summary.replaceChildren();
     candidates.querySelectorAll('.cr-select').forEach(function (choice) {
-      var n = Number(choice.parentElement.dataset.candidate);
-      var candidate = s.crispr[n];
-      var selected = selection.ids[candidate.region] === n + 1;
-      choice.setAttribute('aria-pressed', String(selected));
-      choice.querySelector('.loop-status').textContent = selected ? '✓ Geselecteerd' : '';
-      if (!selected) return;
-      summary.appendChild(el('strong', candidate.region, candidateLabel(s, n + 1)));
-      if (candidate !== site) other = candidate;
+      var id = Number(choice.parentElement.dataset.candidate) + 1;
+      var chosen = selected.some(function (item) { return item.id === id; });
+      choice.setAttribute('aria-pressed', String(chosen));
+      choice.querySelector('.loop-status').textContent = chosen ? '✓ Geselecteerd' : '';
     });
-    if (other) summary.appendChild(el('span', '', 'Kaart en tabel · ' +
-      candidateLabel(s, selection.ids[selection.focusRegion])));
-    if (site && (site.region === 'loopF' || site.region === 'loopB')) {
-      var badge = list.closest('.set').querySelector('.badge');
-      if (badge) badge.textContent = 'crRNA in ' + site.region;
-      if (other) {
-        var option = el('div', 'oligo');
-        vulCrrnaRegel(option, other);
-        option.classList.add('alternative');
-        var n = s.crispr.indexOf(other);
-        var choose = el('button', 'choose-loop', candidateLabel(s, n + 1) + ' voor kaart en tabel');
-        choose.type = 'button';
-        choose.addEventListener('click', function () {
-          candidates.querySelector('[data-candidate="' + n + '"] .cr-select').click();
-          active.querySelector('summary').focus({preventScroll: true});
-        });
-        option.appendChild(choose);
-        active.appendChild(el('span', 'active-loop', 'Kaart en tabel · #' + selection.ids[selection.focusRegion]));
-        if (n < s.crispr.indexOf(site)) active.before(option);
-        else active.after(option);
+    selected.forEach(function (item, i) {
+      summary.appendChild(el('strong', item.site.region, candidateLabel(s, item.id)));
+      var row = i ? $(firstRow.id + '-' + i) : firstRow;
+      if (row.dataset.candidateId === String(item.id)) return;
+      row.dataset.candidateId = String(item.id);
+      vulCrrnaRegel(row, item.site);
+      if (selected.length > 1) {
+        row.appendChild(el('span', 'selected-loop', '✓ Geselecteerd · #' + item.id));
       }
+    });
+    var badge = firstRow.closest('.set').querySelector('.badge');
+    if (badge && isLoop(selected[0].site)) {
+      badge.textContent = 'crRNA in ' + selected.map(function (item) { return loopLabel(item.site); }).join(' en ');
     }
+    // Toon de bestaande overlapinformatie voor alle gekozen kandidaten.
     ['LF', 'LB'].forEach(function (nm) {
-      var row = document.getElementById('ord-' + idx + '-' + nm);
+      var row = $('ord-' + idx + '-' + nm);
       if (!row) return;
-      var bad = !!(site && site.conflict === nm);
-      if (bad) { row.classList.add('conflict'); } else { row.classList.remove('conflict'); }
+      var conflict = selected.some(function (item) { return item.site.conflict === nm; });
+      row.classList.toggle('conflict', conflict);
+      row.classList.toggle('paired', conflict && selected.length > 1);
     });
   }
 
@@ -1927,7 +1911,6 @@ details.cat > ul { margin: 0 0 8px; }
   }
 
   // Nummers zijn per set 1-gebaseerd, zoals op de kandidaatkaarten.
-  // De focus bepaalt uitsluitend de bestaande enkelvoudige weergave en tabel.
   function initialSelection(s) {
     var ids = {};
     var first = s.crispr[0];
@@ -1938,13 +1921,14 @@ details.cat > ul { margin: 0 0 8px; }
         if (other !== -1) ids[s.crispr[other].region] = other + 1;
       }
     }
-    return { ids: ids, focusRegion: first ? first.region : null };
+    return { ids: ids };
   }
 
-  function pickedSite(s, idx) {
-    var selection = state.selections[idx];
-    if (!selection.focusRegion) return null;
-    return s.crispr[selection.ids[selection.focusRegion] - 1];
+  // Dezelfde selectie voor weergave en beide exportformaten, onafhankelijk van de klikvolgorde.
+  function selectedCandidates(s, idx) {
+    var ids = state.selections[idx].ids;
+    var ordered = ids.loopF && ids.loopB ? [ids.loopF, ids.loopB] : Object.values(ids);
+    return ordered.map(function (id) { return { id: id, site: s.crispr[id - 1] }; });
   }
 
   function candidateLabel(s, id) {
@@ -1986,7 +1970,7 @@ details.cat > ul { margin: 0 0 8px; }
         d.style.color = 'var(--c-' + it.style + ')';
         d.style.fontWeight = '600';
         d.textContent = it.text;
-        d.title = it.text + ' ' + (off(it.o.start) + 1) + '-' + off(it.o.end);
+        d.title = it.text + (it.title ? ' · ' + it.title : '') + ' ' + (off(it.o.start) + 1) + '-' + off(it.o.end);
         L.appendChild(d);
       });
       return L;
@@ -2004,8 +1988,10 @@ details.cat > ul { margin: 0 0 8px; }
       { o: s.lf, style: 'lf', text: '\u2190 LF' },
       { o: s.lb, style: 'lb', text: 'LB \u2192' }
     ]));
-    var site = pickedSite(s, idx);
-    holder.appendChild(lane(site ? [{ o: site, style: 'cr', text: 'crRNA' }] : []));
+    var selected = selectedCandidates(s, idx);
+    holder.appendChild(lane(selected.map(function (item) {
+      return { o: item.site, style: 'cr', text: 'crRNA', title: candidateLabel(s, item.id) };
+    })));
 
     var sc = el('div', 'scale');
     sc.appendChild(el('span', null, String(off(a0) + 1)));
@@ -2051,7 +2037,7 @@ details.cat > ul { margin: 0 0 8px; }
   /* Regel met primernamen, uitgelijnd op de kolommen van de sequentie.
    * De pijlpunt staat aan het 3'-eind: forward wijst naar rechts en wordt
    * rechts uitgelijnd, reverse wijst naar links en staat links. */
-  function labelLine(s, site, seq, start, end, strand, padw) {
+  function labelLine(s, sites, seq, start, end, strand, padw) {
     var n = end - start;
     var chars = [], styles = [], i;
     for (i = 0; i < n; i++) { chars.push(' '); styles.push(null); }
@@ -2077,7 +2063,8 @@ details.cat > ul { margin: 0 0 8px; }
       any = true;
     });
     // het crRNA krijgt ook een naam, maar alleen waar nog ruimte vrij is
-    if (site && site.strand === strand) {
+    sites.forEach(function (site) {
+      if (site.strand !== strand) return;
       var ca = Math.max(site.start, start), cb = Math.min(site.end, end);
       if (ca < cb) {
         var cw = cb - ca, c0c = ca - start;
@@ -2098,7 +2085,7 @@ details.cat > ul { margin: 0 0 8px; }
           }
         }
       }
-    }
+    });
 
     if (!any) return null;
 
@@ -2119,7 +2106,7 @@ details.cat > ul { margin: 0 0 8px; }
     return line;
   }
 
-  function strandLine(s, site, seq, start, end, strand, padw) {
+  function strandLine(s, sites, seq, start, end, strand, padw) {
     var line = el('div', 'seqline');
     var gut = el('span', 'pos');
     gut.textContent = (strand === '+' ? String(off(start) + 1) : '')
@@ -2127,8 +2114,9 @@ details.cat > ul { margin: 0 0 8px; }
     line.appendChild(gut);
 
     var onStrand = function (i) {
-      return !!(site && site.strand === strand &&
-                i >= site.start && i < site.end);
+      return sites.some(function (site) {
+        return site.strand === strand && i >= site.start && i < site.end;
+      });
     };
     var outside = function (i) {
       return i < s.amplicon[0] || i >= s.amplicon[1];
@@ -2188,7 +2176,7 @@ details.cat > ul { margin: 0 0 8px; }
     if (!holder) return;
     holder.innerHTML = '';
     var seq = state.seq;
-    var site = pickedSite(s, idx);
+    var sites = selectedCandidates(s, idx).map(function (item) { return item.site; });
 
     /* Standaard alleen het F3-B3 amplicon: dat is de set zelf. De rest van
        het fragment staat een klik verderop, en de locator-balk boven de kaart
@@ -2212,11 +2200,11 @@ details.cat > ul { margin: 0 0 8px; }
     for (var start = lo; start < hi; start += per) {
       var end = Math.min(start + per, hi);
       var blk = el('div', 'seqblk');
-      var top = labelLine(s, site, seq, start, end, '+', padw);
+      var top = labelLine(s, sites, seq, start, end, '+', padw);
       if (top) blk.appendChild(top);
-      blk.appendChild(strandLine(s, site, seq, start, end, '+', padw));
-      blk.appendChild(strandLine(s, site, seq, start, end, '-', padw));
-      var bot = labelLine(s, site, seq, start, end, '-', padw);
+      blk.appendChild(strandLine(s, sites, seq, start, end, '+', padw));
+      blk.appendChild(strandLine(s, sites, seq, start, end, '-', padw));
+      var bot = labelLine(s, sites, seq, start, end, '-', padw);
       if (bot) blk.appendChild(bot);
       view.appendChild(blk);
     }
@@ -2254,45 +2242,52 @@ details.cat > ul { margin: 0 0 8px; }
     rows.push([n, 'BIP', s.bip, s.bip.length, '', '', '', '', ''].join('\t'));
     if (s.lf) rows.push([n, 'LF', s.lf.seq, s.lf.length, s.lf.tm.toFixed(2), s.lf.gc.toFixed(1), off(s.lf.start) + 1, off(s.lf.end), '-'].join('\t'));
     if (s.lb) rows.push([n, 'LB', s.lb.seq, s.lb.length, s.lb.tm.toFixed(2), s.lb.gc.toFixed(1), off(s.lb.start) + 1, off(s.lb.end), '+'].join('\t'));
-    var site = pickedSite(s, idx);
-    if (site) {
-      rows.push([n, 'crRNA_spacer', site.spacer_rna, site.spacer_rna.length, '', site.gc.toFixed(1), off(site.start) + 1, off(site.end), site.strand].join('\t'));
+    var selected = selectedCandidates(s, idx);
+    selected.forEach(function (item) {
+      var site = item.site;
+      var suffix = selected.length > 1 ? '_' + loopLabel(site) + '_' + item.id : '';
+      rows.push([n, 'crRNA_spacer' + suffix, site.spacer_rna, site.spacer_rna.length, '', site.gc.toFixed(1), off(site.start) + 1, off(site.end), site.strand].join('\t'));
       if (state.crSt.scaffold) {
-        rows.push([n, 'crRNA_volledig', state.crSt.scaffold + site.spacer_rna, (state.crSt.scaffold + site.spacer_rna).length, '', '', '', '', ''].join('\t'));
+        rows.push([n, 'crRNA_volledig' + suffix, state.crSt.scaffold + site.spacer_rna, (state.crSt.scaffold + site.spacer_rna).length, '', '', '', '', ''].join('\t'));
       }
-    }
+    });
     return rows.join('\n');
   }
 
-  // Behoud de bestaande limiet voor detailrecords, ook als een selectie daarbuiten valt.
+  // De eerste tien details plus alle expliciete keuzes daarbuiten, in de oorspronkelijke volgorde.
   var JSON_CANDIDATE_LIMIT = 10;
   function selectionMetadata(s, idx) {
-    var selection = state.selections[idx];
-    return {
-      selectedCandidateIds: selection.ids,
-      mapAndTableCandidateId: selection.ids[selection.focusRegion] || null,
-      jsonCandidateIds: s.crispr.slice(0, JSON_CANDIDATE_LIMIT).map(function (_, i) { return i + 1; })
+    var ids = selectedCandidates(s, idx).map(function (item) { return item.id; });
+    var details = s.crispr.slice(0, JSON_CANDIDATE_LIMIT).map(function (_, i) { return i + 1; });
+    var extra = ids.filter(function (id) { return id > JSON_CANDIDATE_LIMIT; });
+    var meta = {
+      selectedCandidateIds: state.selections[idx].ids,
+      mapAndTableCandidateId: ids.length === 1 ? ids[0] : null,
+      jsonCandidateIds: details.concat(extra.sort(function (a, b) { return a - b; }))
     };
+    if (ids.length > 1) meta.mapAndTableCandidateIds = ids;
+    return meta;
   }
 
   function updateExportScope(s, idx) {
     var meta = selectionMetadata(s, idx);
-    var count = meta.jsonCandidateIds.length;
-    var labels = Object.values(meta.selectedCandidateIds).map(function (id) {
-      return candidateLabel(s, id) + (id > count ? ' (alleen nummer)' : '');
-    });
+    var labels = selectedCandidates(s, idx).map(function (item) { return candidateLabel(s, item.id); });
+    var names = labels.join(' en ');
+    var count = Math.min(s.crispr.length, JSON_CANDIDATE_LIMIT);
+    var range = count === 1 ? '#1' : '#1 t/m #' + count;
+    meta.jsonCandidateIds.slice(count).forEach(function (id) { range += ' + #' + id; });
     $('table-scope-' + idx).textContent = count
-      ? 'crRNA · ' + candidateLabel(s, meta.mapAndTableCandidateId) : 'Geen crRNA';
+      ? (labels.length > 1 ? "2 crRNA’s · " : 'crRNA · ') + names : 'Geen crRNA';
     $('json-scope-' + idx).textContent = count
-      ? 'Selectie · ' + labels.join(' en ') + '. Gegevens van ' + (count === 1 ? '#1.' : '#1 t/m #' + count + '.')
+      ? 'Selectie · ' + names + '. Gegevens van ' + range + '.'
       : 'Geen crRNA-kandidaten';
   }
 
   function jsonOf(s, idx) {
-    var site = pickedSite(s, idx);
+    var meta = selectionMetadata(s, idx);
     return JSON.stringify({
       target: state.name,
-      metadata: { selection: selectionMetadata(s, idx) },
+      metadata: { selection: meta },
       coordinates: '1-based, inclusief begin en eind',
       set: idx + 1,
       score: s.penalty,
@@ -2302,15 +2297,22 @@ details.cat > ul { margin: 0 0 8px; }
         return { name: label(o.name), start: off(o.start) + 1, end: off(o.end), strand: o.strand, seq: o.seq, length: o.length, tm: o.tm, gc: o.gc, dg3: o.dg3, relaxed: o.relaxed };
       }),
       primers: { F3: s.f3.seq, B3: s.b3.seq, FIP: s.fip, BIP: s.bip, LF: s.lf ? s.lf.seq : null, LB: s.lb ? s.lb.seq : null },
-      crispr: s.crispr.slice(0, JSON_CANDIDATE_LIMIT).map(function (x) {
-        return { strand: x.strand, start: off(x.start) + 1, end: off(x.end), pam: x.pam, protospacer: x.protospacer, spacer_rna: x.spacer_rna, gc: x.gc, score: x.score, region: x.region, conflict: x.conflict, chosen: x === site };
+      crispr: meta.jsonCandidateIds.map(function (id) {
+        var x = s.crispr[id - 1];
+        return { strand: x.strand, start: off(x.start) + 1, end: off(x.end), pam: x.pam, protospacer: x.protospacer, spacer_rna: x.spacer_rna, gc: x.gc, score: x.score, region: x.region, conflict: x.conflict, chosen: meta.selectedCandidateIds[x.region] === id };
       })
     }, null, 2);
   }
 
   function copy(text, btn) {
-    var old = btn.textContent;
-    function ok() { btn.textContent = 'gekopieerd'; setTimeout(function () { btn.textContent = old; }, 1200); }
+    // Herhaald kopiëren mag de tijdelijke bevestiging niet als knopnaam bewaren.
+    if (!btn.dataset.copyLabel) btn.dataset.copyLabel = btn.textContent;
+    var old = btn.dataset.copyLabel;
+    function ok() {
+      clearTimeout(btn.copyTimer);
+      btn.textContent = 'gekopieerd';
+      btn.copyTimer = setTimeout(function () { btn.textContent = old; }, 1200);
+    }
     try {
       navigator.clipboard.writeText(text).then(ok, function () { fallback(text, btn, old); });
     } catch (e) {
@@ -2328,7 +2330,8 @@ details.cat > ul { margin: 0 0 8px; }
     try { done = document.execCommand('copy'); } catch (e) { done = false; }
     document.body.removeChild(ta);
     btn.textContent = done ? 'gekopieerd' : 'selecteer zelf';
-    setTimeout(function () { btn.textContent = old; }, 1400);
+    clearTimeout(btn.copyTimer);
+    btn.copyTimer = setTimeout(function () { btn.textContent = old; }, 1400);
   }
 
   // ---------------- instellingen bewaren ----------------

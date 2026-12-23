@@ -112,12 +112,13 @@ const workspace = (() => {
     const selected = create('div', 'selected-notes');
     selected.setAttribute('aria-live', 'polite');
     const columns = cr.querySelector('.loop-columns');
-    const overlap = create('div', 'cr-note conflict loop-overlap');
+    const overlap = disclosure('Overlap met LF en LB', 'loop-overlap');
     overlap.hidden = true;
     if (columns) {
       // Dezelfde samenvatting blijft bij elke tab zichtbaar en wordt door syncKeuze bijgewerkt.
       alerts.append(cr.querySelector('.cr-summary'), overlap);
-      overlap.textContent = 'Overlap met loopprimers. Laat bij LoopF primer LF weg en bij LoopB primer LB.';
+      overlap.append(create('div', 'cr-note conflict',
+        'Laat bij LoopF primer LF weg en bij LoopB primer LB. De tabel toont alle primergegevens.'));
     }
     alerts.append(selected);
     for (const note of orders.querySelectorAll(':scope > .conflict')) alerts.append(note);
