@@ -2243,27 +2243,28 @@ details.cat > ul { margin: 0 0 8px; }
 
   // ---------------- export ----------------
   function tsv(s, idx) {
-    var rows = [['set', 'oligo', 'sequentie_5_3', 'lengte', 'tm_C', 'gc_pct', 'positie_van', 'positie_tot', 'streng'].join('\t')];
+    // De laatste twee kolommen hebben in het aangeleverde voorbeeld geen kop.
+    var rows = [['set', 'oligo', 'sequentie_5_3', '', '']];
     var n = idx + 1;
-    E.setOligos(s).forEach(function (o) {
-      rows.push([n, label(o.name) + '_regio', o.seq, o.length, o.tm.toFixed(2), o.gc.toFixed(1), off(o.start) + 1, off(o.end), o.strand].join('\t'));
-    });
-    rows.push([n, 'F3', s.f3.seq, s.f3.length, s.f3.tm.toFixed(2), s.f3.gc.toFixed(1), off(s.f3.start) + 1, off(s.f3.end), '+'].join('\t'));
-    rows.push([n, 'B3', s.b3.seq, s.b3.length, s.b3.tm.toFixed(2), s.b3.gc.toFixed(1), off(s.b3.start) + 1, off(s.b3.end), '-'].join('\t'));
-    rows.push([n, 'FIP', s.fip, s.fip.length, '', '', '', '', ''].join('\t'));
-    rows.push([n, 'BIP', s.bip, s.bip.length, '', '', '', '', ''].join('\t'));
-    if (s.lf) rows.push([n, 'LF', s.lf.seq, s.lf.length, s.lf.tm.toFixed(2), s.lf.gc.toFixed(1), off(s.lf.start) + 1, off(s.lf.end), '-'].join('\t'));
-    if (s.lb) rows.push([n, 'LB', s.lb.seq, s.lb.length, s.lb.tm.toFixed(2), s.lb.gc.toFixed(1), off(s.lb.start) + 1, off(s.lb.end), '+'].join('\t'));
+    function primer(name, seq) {
+      rows.push([n, name, seq, '25nm', 'STD']);
+    }
+    primer('F3', s.f3.seq);
+    primer('B3', s.b3.seq);
+    primer('FIP', s.fip);
+    primer('BIP', s.bip);
+    if (s.lf) primer('LF', s.lf.seq);
+    if (s.lb) primer('LB', s.lb.seq);
     var selected = selectedCandidates(s, idx);
     selected.forEach(function (item) {
       var site = item.site;
       var suffix = selected.length > 1 ? '_' + loopLabel(site) + '_' + item.id : '';
-      rows.push([n, 'crRNA_spacer' + suffix, site.spacer_rna, site.spacer_rna.length, '', site.gc.toFixed(1), off(site.start) + 1, off(site.end), site.strand].join('\t'));
+      rows.push([n, 'crRNA_spacer' + suffix, site.spacer_rna, '', '']);
       if (state.crSt.scaffold) {
-        rows.push([n, 'crRNA_volledig' + suffix, state.crSt.scaffold + site.spacer_rna, (state.crSt.scaffold + site.spacer_rna).length, '', '', '', '', ''].join('\t'));
+        rows.push([n, 'crRNA_volledig' + suffix, state.crSt.scaffold + site.spacer_rna, '2nm', '']);
       }
     });
-    return rows.join('\n');
+    return rows.map(function (row) { return row.join('\t'); }).join('\n');
   }
 
   // De eerste tien details plus alle expliciete keuzes daarbuiten, in de oorspronkelijke volgorde.

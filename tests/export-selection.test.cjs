@@ -12,7 +12,7 @@ function app() {
   new vm.Script(js);
   const end = js.indexOf("  $('enzyme').addEventListener");
   assert.ok(end > 0);
-  const ctx = { window: { LampCrispr: { setOligos: () => [] } } };
+  const ctx = { window: { LampCrispr: { setOligos: set => set.regions || [] } } };
   vm.runInNewContext(js.slice(0, end) +
     'window.exports = {state, initialSelection, tsv, jsonOf}; })();', ctx);
   const api = ctx.window.exports;
@@ -34,7 +34,9 @@ function example(...regions) {
 function check(api, set, index, ids) {
   const table = api.tsv(set, index);
   const rows = table.split('\n').map(line => line.split('\t'));
-  assert.ok(rows.every(row => row.length === 9));
+  assert.deepEqual(rows[0], ['set', 'oligo', 'sequentie_5_3', '', '']);
+  assert.ok(rows.every(row => row.length === 5));
+  assert.ok(rows.slice(1).every(row => row[0] === String(index + 1)));
   const values = rows.filter(row => row[1].startsWith('crRNA')).map(row => row.slice(1,3));
   const expected = [];
   for (const id of ids) {
@@ -56,6 +58,45 @@ function check(api, set, index, ids) {
   if (ids.length > 1) assert.deepEqual(meta.mapAndTableCandidateIds, ids);
   return {table, data};
 }
+
+test('De vijf kolommen volgen het voorbeeld, inclusief lege cellen en zonder regioregels', () => {
+  const api = app();
+  const set = example('loopB', 'loopB', 'loopF');
+  set.regions = [{...set.f3, name: 'F2', seq: 'detail', tm: 12, gc: 34}];
+  for (const key of ['f3', 'b3', 'lf', 'lb']) set[key] = {...set[key], seq: key};
+  api.state.selections = [api.initialSelection(set)];
+  const {table, data} = check(api, set, 0, [3,1]);
+  assert.equal(table, [
+    'set\toligo\tsequentie_5_3\t\t',
+    '1\tF3\tf3\t25nm\tSTD',
+    '1\tB3\tb3\t25nm\tSTD',
+    '1\tFIP\tleft\t25nm\tSTD',
+    '1\tBIP\tright\t25nm\tSTD',
+    '1\tLF\tlf\t25nm\tSTD',
+    '1\tLB\tlb\t25nm\tSTD',
+    '1\tcrRNA_spacer_LoopF_3\titem-3\t\t',
+    '1\tcrRNA_volledig_LoopF_3\tprefix-item-3\t2nm\t',
+    '1\tcrRNA_spacer_LoopB_1\titem-1\t\t',
+    '1\tcrRNA_volledig_LoopB_1\tprefix-item-1\t2nm\t'
+  ].join('\n'));
+  assert.equal(data.regions[0].tm, 12);
+  assert.equal(data.regions[0].gc, 34);
+});
+
+test('Ontbrekende loopprimers en ontbrekend scaffold geven geen extra rijen', () => {
+  const api = app();
+  api.state.crSt.scaffold = '';
+  const set = example('core');
+  api.state.selections = [api.initialSelection(set)];
+  for (const key of ['lf','lb']) {
+    const partial = {...set, [key]: null};
+    const {table} = check(api, partial, 0, [1]);
+    const rows = table.split('\n').slice(1).map(row => row.split('\t'));
+    assert.deepEqual(rows.map(row => row[1]),
+      ['F3', 'B3', 'FIP', 'BIP', key === 'lf' ? 'LB' : 'LF', 'crRNA_spacer']);
+    assert.deepEqual(rows.at(-1).slice(3), ['', '']);
+  }
+});
 
 for (const region of ['core', 'loopF', 'loopB', null]) {
   test('Enkelvoudige of lege selectie: ' + region, () => {
