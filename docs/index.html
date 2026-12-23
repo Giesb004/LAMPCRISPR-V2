@@ -867,6 +867,7 @@ details.cat > ul { margin: 0 0 8px; }
             <input type="number" id="reactemp" value="65" min="45" max="75" step="1"><span>°C</span>
             <button type="button" class="infobtn" data-info="uitleg-temp" aria-label="Uitleg reactietemperatuur en Tm-vensters" aria-expanded="false" aria-controls="uitleg-temp" title="Uitleg reactietemperatuur en Tm-vensters">i</button>
           </div>
+          <div class="hintline" id="temp-note" role="status" hidden>Tm-vensters en ΔG aangepast. Zie ⓘ voor uitleg.</div>
           <div class="infotext" id="uitleg-temp" hidden><div class="hintline" id="tmhint" aria-live="polite"></div>Deze knop stuurt twee dingen tegelijk: de Tm-vensters schuiven mee, &eacute;n alle &Delta;G-waarden (dimeren, haarspelden, eindstabiliteit) worden bij deze temperatuur gerekend in plaats van bij 37 &deg;C. Je krijgt dus een ander ontwerp dan bij 65 &deg;C &mdash; op het demotarget geeft elke stap van 55 tot 70 &deg;C een andere tophit. Relevant als je Cas12b in &eacute;&eacute;n pot wilt draaien: die enzymen houden het boven ~60 &deg;C niet. Buiten 60&ndash;65 &deg;C zijn de criteria niet geijkt; zie <em>Reactietemperatuur</em> onderaan.</div>
         </details>
 
@@ -1101,6 +1102,7 @@ details.cat > ul { margin: 0 0 8px; }
   }
 
   function updateTmHint() {
+    $('temp-note').hidden = !(reactionTemp() < 65);
     $('tmhint').innerHTML = 'Tm-vensters schuiven mee &mdash; F1c/B1c <b>' +
       $('tminner').value + '</b>&nbsp; F2/B2 <b>' + $('tmmid').value +
       '</b>&nbsp; F3/B3 <b>' + $('tmouter').value + '</b>&nbsp; LF/LB <b>' +
@@ -1266,9 +1268,6 @@ details.cat > ul { margin: 0 0 8px; }
     }
     if (temp < 60) {
       notes.push({ kind: 'warn', text: '<strong>' + temp + ' &deg;C ligt onder het geijkte bereik.</strong> De criteria zijn geijkt op 41 gepubliceerde sets die vrijwel allemaal bij 60 tot 65 &deg;C draaien; van de sets waarvan we de temperatuur konden achterhalen zit er &eacute;&eacute;n onder de 60. Onder de 60 &deg;C wordt het venster alleen naar beneden verruimd, zodat er bij een lastig target nog iets te vinden valt, maar de keuze blijft op primers van normale lengte sturen. Beoordeel de uitkomst extra kritisch.' });
-    }
-    if (temp < 65) {
-      notes.push({ kind: 'info', text: 'De reactietemperatuur staat op <strong>' + temp + ' &deg;C</strong>. Dat verandert twee dingen tegelijk: de Tm-vensters schuiven mee, en alle &Delta;G-waarden (dimeren, haarspelden, eindstabiliteit) worden bij deze temperatuur gerekend in plaats van bij 37 &deg;C. Je krijgt dus een ander ontwerp dan bij 65 &deg;C &mdash; gemeten op het demotarget levert elke stap van 55 tot 70 &deg;C een andere tophit op.' });
     }
     if (num('mg', 0) > 0) {
       var dmg = E.saltShift((function () {
@@ -1605,20 +1604,38 @@ details.cat > ul { margin: 0 0 8px; }
     // ---- crRNA ----
     sec = el('div', 'section');
     var crSec = sec;
-    // Houd de volgorde intact als de tweede lus pas na kandidaat zes voorkomt.
-    var shown = 6;
-    if (best && isLoop(best)) {
-      var otherIndex = s.crispr.findIndex(function (candidate) {
-        return isLoop(candidate) && candidate.region !== best.region;
-      });
-      shown = Math.max(shown, otherIndex + 1);
-    }
+    var bothLoops = ['loopF', 'loopB'].every(function (region) {
+      return s.crispr.some(function (candidate) { return candidate.region === region; });
+    });
+    var shown = bothLoops ? s.crispr.length : 6;
     sec.appendChild(el('div', 'eyebrow', 'crRNA-kandidaten' + (s.crispr.length > shown ? ' (beste ' + shown + ' van ' + s.crispr.length + ')' : '')));
     if (!s.crispr.length) {
       sec.appendChild(el('div', 'cr-note', 'Geen PAM-plek gevonden in de core- of loop-regio\'s.'));
     } else {
-      sec.appendChild(el('div', 'hintline',
-        'Klik een kandidaat om hem te kiezen; alleen de gekozen staat open.'));
+      if (bothLoops) {
+        var selectors = el('div', 'loop-picks');
+        ['loopF', 'loopB'].forEach(function (region) {
+          var label = el('label');
+          var menu = el('select');
+          menu.id = region + '-' + idx;
+          s.crispr.forEach(function (candidate, n) {
+            if (candidate.region !== region) return;
+            if (!menu.length) label.appendChild(el('span', '', loopLabel(candidate)));
+            menu.add(new Option('#' + (n + 1) + ' · ' + (off(candidate.start) + 1) +
+              '–' + off(candidate.end) + ' (' + candidate.strand + ')', n));
+          });
+          menu.onchange = function () {
+            $('cr-' + idx).children[menu.value].querySelector('.cr-select').click();
+          };
+          label.appendChild(menu);
+          selectors.appendChild(label);
+        });
+        sec.appendChild(selectors);
+        sec.appendChild(el('div', 'hintline', 'Kies één crRNA per loop. Beide staan bij Oligo’s. De laatst aangeklikte kandidaat is actief op de kaart en in de export.'));
+      } else {
+        sec.appendChild(el('div', 'hintline',
+          'Klik een kandidaat om hem te kiezen; alleen de gekozen staat open.'));
+      }
       var cl = el('div', 'cr-list');
       cl.id = 'cr-' + idx;
       s.crispr.slice(0, shown).forEach(function (site, k) {
@@ -1773,9 +1790,15 @@ details.cat > ul { margin: 0 0 8px; }
     if (site && (site.region === 'loopF' || site.region === 'loopB')) {
       var badge = list.closest('.set').querySelector('.badge');
       if (badge) badge.textContent = 'crRNA in ' + site.region;
-      var other = s.crispr.find(function (candidate) {
-        return candidate.region !== site.region && isLoop(candidate);
-      });
+      // De twee menu's bewaren de keuze per set. Alleen de actieve keuze stuurt de export.
+      var current = $(site.region + '-' + idx);
+      var opposite = $((site.region === 'loopF' ? 'loopB' : 'loopF') + '-' + idx);
+      if (current) {
+        current.value = state.pick[idx];
+        current.previousElementSibling.textContent = loopLabel(site) + ' · actief';
+        opposite.previousElementSibling.textContent = loopLabel(s.crispr[opposite.value]);
+      }
+      var other = opposite && s.crispr[opposite.value];
       if (other) {
         var option = el('div', 'oligo');
         vulCrrnaRegel(option, other);
