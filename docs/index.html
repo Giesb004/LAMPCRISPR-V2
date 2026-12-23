@@ -772,7 +772,7 @@ details.cat > ul { margin: 0 0 8px; }
           <button type="button" id="dismiss" aria-label="Instellingen sluiten">×</button>
         </div>
         <details class="group" id="section-target" open>
-          <summary>Target</summary>
+          <summary><svg class="setting-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3c0 10 14 8 14 18M19 3c0 10-14 8-14 18M6 6h12M9 10h6M9 14h6M6 18h12"/></svg>Target</summary>
 
         <label for="seq">Sequentie (FASTA of platte DNA-tekst)</label>
         <textarea id="seq" spellcheck="false" placeholder="&gt;mijn_target&#10;ACGTACGT..."></textarea>
@@ -791,17 +791,46 @@ details.cat > ul { margin: 0 0 8px; }
         </details>
 
         <details class="group" id="section-placement" open>
-          <summary>Waar mag het crRNA liggen?</summary>
+          <summary><svg class="setting-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 .01 0M12 2v4m0 12v4M2 12h4m12 0h4M12 10a2 2 0 1 0 .01 0"/></svg>Locatie crRNA</summary>
         <fieldset>
-          <legend class="sr">Waar mag het crRNA liggen?</legend>
-          <div class="radios">
-            <label><input type="radio" name="place" value="core" checked>
-              <span>In de core <span class="hint">&mdash; LF en LB blijven bruikbaar</span><button type="button" class="infobtn" data-info="uitleg-core" aria-expanded="false" aria-controls="uitleg-core" title="uitleg">i</button></span></label>
-            <div class="infotext" id="uitleg-core" hidden>De core tussen F1c en B1c moet groot genoeg zijn voor PAM en spacer, dus hier wordt een ondergrens van ongeveer 26 nt afgedwongen. Daar bindt geen enkele primer, dus LF en LB blijven allebei bruikbaar. De prijs is echt: gepubliceerde sets hebben een core van mediaan 8 nt en maximaal 32, dus een core van 26 kost je ongeveer een strafpunt in de LAMP-score. Boven 28 nt loopt dat verder op. Wil je een set die volledig binnen de gepubliceerde praktijk valt, kies dan het crRNA in een lus.</div>
-            <label><input type="radio" name="place" value="loop-replace">
-              <span>In een loop, primer vervalt <span class="hint">&mdash; kortste amplicon</span><button type="button" class="infobtn" data-info="uitleg-replace" aria-expanded="false" aria-controls="uitleg-replace" title="uitleg">i</button></span></label>
-            <div class="infotext" id="uitleg-replace" hidden>Het crRNA ligt over LF of LB heen, dus die ene loop-primer laat je weg. De core hoeft niet te groeien, wat het kortste amplicon oplevert &mdash; en korter amplificeert sneller. De prijs: je levert een loop-primer in, en het crRNA ligt naast de plek waar FIP of BIP elke ronde opnieuw aanhecht.</div>
+          <legend class="sr">Locatie crRNA</legend>
+          <!-- README: B1c/B1 en F1c/F1 vormen de stelen. Schematisch, niet op schaal. -->
+          <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+            <defs>
+              <g id="hairpins" fill="none" stroke-linecap="round">
+                <path stroke="currentColor" stroke-width="2.2" d="M47 13H29C19 -6 2 5 2 17S19 40 29 21H47Q66 29 85 21H103Q108 30 114 31C123 34 130 25 130 17S123 0 114 3Q108 4 103 13H85"/>
+                <path stroke="currentColor" stroke-width="1.5" d="M32 13v8m5-8v8m5-8v8m46-8v8m5-8v8m5-8v8"/>
+              </g>
+            </defs>
+          </svg>
+          <div class="locations">
+            <div class="location">
+              <label>
+                <input type="radio" name="place" value="core" checked>
+                <strong>Core</strong>
+                <svg role="img" aria-label="De enkelstrengs verbinding tussen beide haarspelden" viewBox="-2 -2 136 38">
+                  <use href="#hairpins"/>
+                  <path d="M47 21Q66 29 85 21" fill="none" stroke="var(--c-cr)" stroke-width="4.5" stroke-linecap="round"/>
+                </svg>
+                <span>LF en LB primers</span>
+              </label>
+              <button type="button" class="infobtn" data-info="uitleg-core" aria-label="Uitleg Core" aria-expanded="false" aria-controls="uitleg-core" title="Uitleg Core">i</button>
+            </div>
+            <div class="location">
+              <label>
+                <input type="radio" name="place" value="loop-replace">
+                <strong>Loop</strong>
+                <svg role="img" aria-label="Voorbeeld in één van de twee lussen" viewBox="-2 -2 136 38">
+                  <use href="#hairpins"/>
+                  <path d="M114 31C123 34 130 25 130 17S123 0 114 3" fill="none" stroke="var(--c-cr)" stroke-width="4.5" stroke-linecap="round"/>
+                </svg>
+                <span>LF of LB primer</span>
+              </label>
+              <button type="button" class="infobtn" data-info="uitleg-replace" aria-label="Uitleg Loop" aria-expanded="false" aria-controls="uitleg-replace" title="Uitleg Loop">i</button>
+            </div>
           </div>
+          <div class="infotext" id="uitleg-core" hidden><span>In de core <span class="hint">&mdash; LF en LB blijven bruikbaar</span></span><br>De core tussen F1c en B1c moet groot genoeg zijn voor PAM en spacer, dus hier wordt een ondergrens van ongeveer 26 nt afgedwongen. Daar bindt geen enkele primer, dus LF en LB blijven allebei bruikbaar. De prijs is echt: gepubliceerde sets hebben een core van mediaan 8 nt en maximaal 32, dus een core van 26 kost je ongeveer een strafpunt in de LAMP-score. Boven 28 nt loopt dat verder op. Wil je een set die volledig binnen de gepubliceerde praktijk valt, kies dan het crRNA in een lus.</div>
+          <div class="infotext" id="uitleg-replace" hidden><span>In een loop, primer vervalt <span class="hint">&mdash; kortste amplicon</span></span><br>Het crRNA ligt over LF of LB heen, dus die ene loop-primer laat je weg. De core hoeft niet te groeien, wat het kortste amplicon oplevert &mdash; en korter amplificeert sneller. De prijs: je levert een loop-primer in, en het crRNA ligt naast de plek waar FIP of BIP elke ronde opnieuw aanhecht.</div>
         </fieldset>
 
         <div class="row">
@@ -814,7 +843,7 @@ details.cat > ul { margin: 0 0 8px; }
         </details>
 
         <details class="group" id="section-crispr" open>
-          <summary>CRISPR</summary>
+          <summary><svg class="setting-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 10l5-3m-5 7 5 3M6 9a3 3 0 1 0 .01 0M17 3a3 3 0 1 0 .01 0M17 15a3 3 0 1 0 .01 0"/></svg>CRISPR</summary>
 
         <div class="row">
           <div>
@@ -865,29 +894,23 @@ details.cat > ul { margin: 0 0 8px; }
         </details>
 
         <details class="group" id="section-reaction" open>
-          <summary>Reactie</summary>
-
-        <div class="row">
-          <div style="max-width:190px">
-            <label for="reactemp">LAMP-temperatuur (&deg;C)<button type="button" class="infobtn" data-info="uitleg-temp" aria-expanded="false" aria-controls="uitleg-temp" title="uitleg">i</button></label>
-            <input type="number" id="reactemp" value="65" min="45" max="75" step="1">
+          <summary><svg class="setting-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 13V5a3 3 0 0 1 6 0v8a5 5 0 1 1-6 0M12 9v9m6-12h2m-2 4h2"/></svg>LAMP-reactietemperatuur</summary>
+          <div class="setting-value">
+            <label for="reactemp" class="sr">LAMP-reactietemperatuur (°C)</label>
+            <input type="number" id="reactemp" value="65" min="45" max="75" step="1"><span>°C</span>
+            <button type="button" class="infobtn" data-info="uitleg-temp" aria-label="Uitleg reactietemperatuur en Tm-vensters" aria-expanded="false" aria-controls="uitleg-temp" title="Uitleg reactietemperatuur en Tm-vensters">i</button>
           </div>
-          <div class="hintline" id="tmhint"></div>
-          <div class="infotext" id="uitleg-temp" hidden>Deze knop stuurt twee dingen tegelijk: de Tm-vensters schuiven mee, &eacute;n alle &Delta;G-waarden (dimeren, haarspelden, eindstabiliteit) worden bij deze temperatuur gerekend in plaats van bij 37 &deg;C. Je krijgt dus een ander ontwerp dan bij 65 &deg;C &mdash; op het demotarget geeft elke stap van 55 tot 70 &deg;C een andere tophit. Relevant als je Cas12b in &eacute;&eacute;n pot wilt draaien: die enzymen houden het boven ~60 &deg;C niet. Buiten 60&ndash;65 &deg;C zijn de criteria niet geijkt; zie <em>Reactietemperatuur</em> onderaan.</div>
-        </div>
+          <div class="infotext" id="uitleg-temp" hidden><div class="hintline" id="tmhint" aria-live="polite"></div>Deze knop stuurt twee dingen tegelijk: de Tm-vensters schuiven mee, &eacute;n alle &Delta;G-waarden (dimeren, haarspelden, eindstabiliteit) worden bij deze temperatuur gerekend in plaats van bij 37 &deg;C. Je krijgt dus een ander ontwerp dan bij 65 &deg;C &mdash; op het demotarget geeft elke stap van 55 tot 70 &deg;C een andere tophit. Relevant als je Cas12b in &eacute;&eacute;n pot wilt draaien: die enzymen houden het boven ~60 &deg;C niet. Buiten 60&ndash;65 &deg;C zijn de criteria niet geijkt; zie <em>Reactietemperatuur</em> onderaan.</div>
         </details>
 
         <details class="group" id="section-results" open>
-          <summary>Resultaten</summary>
-
-        <div class="hintline" style="margin-bottom:9px">LF en LB passen er in de regel allebei in<button type="button" class="infobtn" data-info="uitleg-loops" aria-expanded="false" aria-controls="uitleg-loops" title="uitleg">i</button></div>
-        <div class="infotext" id="uitleg-loops" hidden>Hier zit een eenheid-verschil dat makkelijk verwarring geeft. De literatuur meet deze afstand van het 5'-eind van F2 tot het 5'-eind van F1c, en houdt daar 40&ndash;60 nt aan; in 41 gepubliceerde sets is dat p5 40, mediaan 45, p95 60. Wij rekenen intern tot het <em>verre</em> eind van F1c, dus daar komt de lengte van F1c bij: hetzelfde criterium wordt dan 55&ndash;90 nt (gepubliceerd p5&ndash;p95: 59&ndash;85). Het is dus dezelfde norm op een andere meetlat, en daar blijft vanzelf 20&ndash;45 nt loop-ruimte over. Per set zie je beide getallen staan.</div>
-        <div class="row">
-          <div style="max-width:190px">
-            <label for="top">Aantal sets</label>
+          <summary><svg class="setting-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"/></svg>Aantal sets</summary>
+          <div class="setting-value">
+            <label for="top" class="sr">Aantal sets</label>
             <input type="number" id="top" value="3" min="1" max="20">
+            <button type="button" class="infobtn" data-info="uitleg-loops" aria-label="Uitleg over LF en LB" aria-expanded="false" aria-controls="uitleg-loops" title="Uitleg over LF en LB">i</button>
           </div>
-        </div>
+          <div class="infotext" id="uitleg-loops" hidden><strong>LF en LB passen er in de regel allebei in</strong><br>Hier zit een eenheid-verschil dat makkelijk verwarring geeft. De literatuur meet deze afstand van het 5'-eind van F2 tot het 5'-eind van F1c, en houdt daar 40&ndash;60 nt aan; in 41 gepubliceerde sets is dat p5 40, mediaan 45, p95 60. Wij rekenen intern tot het <em>verre</em> eind van F1c, dus daar komt de lengte van F1c bij: hetzelfde criterium wordt dan 55&ndash;90 nt (gepubliceerd p5&ndash;p95: 59&ndash;85). Het is dus dezelfde norm op een andere meetlat, en daar blijft vanzelf 20&ndash;45 nt loop-ruimte over. Per set zie je beide getallen staan.</div>
         </details>
 
         <details class="adv" id="adv">
