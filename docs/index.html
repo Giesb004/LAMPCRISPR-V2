@@ -1733,7 +1733,9 @@ details.cat > ul { margin: 0 0 8px; }
         'Geen scaffold ingevuld, dus alleen de spacer. Plak het scaffold van je leverancier in het veld links om hier een compleet bestelbaar crRNA te krijgen.'));
     }
     if (site.conflict) {
-      b.appendChild(el('div', 'cr-note conflict', 'Conflict: laat primer ' + site.conflict + ' weg als je dit crRNA kiest.'));
+      var overlap = el('div', 'cr-note conflict', 'Conflict: laat primer ' + site.conflict + ' weg als je dit crRNA kiest.');
+      overlap.dataset.overlap = site.conflict;
+      b.appendChild(overlap);
     }
     if (site.note) b.appendChild(el('div', 'cr-note', site.note));
     var btns = el('div', 'btnrow');

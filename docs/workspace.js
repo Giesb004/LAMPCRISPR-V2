@@ -40,7 +40,7 @@ const workspace = (() => {
   function compactCandidates(section) {
     for (const row of section.querySelectorAll('.cr-row')) {
       // Houd de waarschuwing zichtbaar en zet alleen de herhaalde uitleg bij Details.
-      const conflict = row.querySelector('.cr-note.conflict');
+      const conflict = row.querySelector('[data-overlap]');
       const note = row.querySelector('.cr-note:not(.conflict)');
       if (note && conflict && ['LF', 'LB'].some(name =>
         note.textContent === 'overlapt de ' + name + '-primer; die moet je weglaten' &&
@@ -111,6 +111,14 @@ const workspace = (() => {
     const alerts = create('div', 'alerts');
     const selected = create('div', 'selected-notes');
     selected.setAttribute('aria-live', 'polite');
+    const columns = cr.querySelector('.loop-columns');
+    const overlap = create('div', 'cr-note conflict loop-overlap');
+    overlap.hidden = true;
+    if (columns) {
+      // Dezelfde samenvatting blijft bij elke tab zichtbaar en wordt door syncKeuze bijgewerkt.
+      alerts.append(cr.querySelector('.cr-summary'), overlap);
+      overlap.textContent = 'Overlap met loopprimers. Laat bij LoopF primer LF weg en bij LoopB primer LB.';
+    }
     alerts.append(selected);
     for (const note of orders.querySelectorAll(':scope > .conflict')) alerts.append(note);
     const checks = [...orders.querySelectorAll(':scope > .duplex')];
@@ -137,8 +145,22 @@ const workspace = (() => {
     tabs.setAttribute('aria-label', 'Set ' + (index + 1));
     function warnings() {
       selected.replaceChildren();
+      if (columns) {
+        // Bundel alleen de twee bestaande, overeenkomende overlapmeldingen.
+        const selectedRow = '.cr-row:has(.cr-select[aria-pressed=true])';
+        const paired = Boolean(
+          columns.querySelector('.loopF ' + selectedRow + ' [data-overlap="LF"]') &&
+          columns.querySelector('.loopB ' + selectedRow + ' [data-overlap="LB"]')
+        );
+        overlap.hidden = !paired;
+        for (const note of columns.querySelectorAll('.loopF [data-overlap="LF"], .loopB [data-overlap="LB"]')) {
+          note.hidden = paired;
+          const repeat = note.closest('.cr-row').querySelector('.duplicate-conflict');
+          if (repeat) repeat.hidden = paired;
+        }
+      }
       for (const note of cr.querySelectorAll('.cr-row:has([aria-pressed=true]) .cr-note, [aria-pressed=true] .cr-let, :scope > .cr-note')) {
-        if (note.classList.contains('duplicate-conflict')) continue;
+        if (note.hidden || note.classList.contains('duplicate-conflict')) continue;
         const line = note.cloneNode(true);
         const loop = note.closest('.loop-group')?.querySelector('h3');
         if (loop) line.prepend(loop.textContent + ' · ');
