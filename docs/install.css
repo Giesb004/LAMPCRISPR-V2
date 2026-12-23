@@ -20,7 +20,7 @@
   .top:has(#install-app:not([hidden])) #docs svg {width:20px;height:20px}
 }
 #install-help {
-  width:min(415px,calc(100% - 32px)); height:auto; max-height:calc(100dvh - 32px);
+  width:min(415px,calc(100% - 32px)); height:fit-content; max-height:calc(100dvh - 32px);
   margin:auto; padding:24px; border:1px solid var(--line-soft); border-radius:14px;
   box-shadow:0 12px 50px #00213f35; line-height:1.55; font-size:14px
 }
