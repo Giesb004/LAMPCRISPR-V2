@@ -405,13 +405,13 @@ button.copy-icon:hover {background:var(--accent-soft);border-color:var(--accent)
 #temp-note {color:var(--accent);margin-top:6px}
 .loop-columns {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:18px;margin-top:12px}
 /* Dezelfde kleuren en markeringen op de kaart en alle drie de tabbladen. */
-.loopF {--loop-color:#146870;--loop-radius:50%;--loop-angle:0deg}
-.loopB {--loop-color:#704790;--loop-radius:1px;--loop-angle:45deg}
-[data-theme=dark] .loopF {--loop-color:#83ced4}
-[data-theme=dark] .loopB {--loop-color:#ccafe9}
+.loopF {--loop-color:#be1021;--loop-tint:#ff1f30;--loop-radius:50%;--loop-angle:0deg}
+.loopB {--loop-color:#79093c;--loop-tint:#db1862;--loop-radius:1px;--loop-angle:45deg}
+[data-theme=dark] .loopF {--loop-color:#ff7976;--loop-tint:#ff7976}
+[data-theme=dark] .loopB {--loop-color:#ffb5ce;--loop-tint:#ff86b3}
 :is(.loopF,.loopB) {
   --c-cr:var(--loop-color);
-  --c-cr-bg:color-mix(in srgb,var(--loop-color) 13%,var(--panel));
+  --c-cr-bg:color-mix(in srgb,var(--loop-tint) 14%,var(--panel));
 }
 .loop-name,.oligo:is(.loopF,.loopB) :is(.loop-label,.selected-loop),
 .cr-row:is(.loopF,.loopB) .cr-head > :first-child {color:var(--loop-color);font-weight:650}
@@ -421,7 +421,7 @@ button.copy-icon:hover {background:var(--accent-soft);border-color:var(--accent)
 .cr-summary strong:is(.loopF,.loopB),.loop-group h3,.track-caption {display:inline-flex;align-items:center}
 .cr-summary strong:is(.loopF,.loopB) {
   gap:7px;line-height:1.55;border-radius:5px;padding:3px 9px;
-  background:color-mix(in srgb,var(--loop-color) 8%,var(--panel));
+  background:color-mix(in srgb,var(--loop-tint) 8%,var(--panel));
 }
 .cr-summary strong:is(.loopF,.loopB)::before,.loop-group h3::before,.track-caption::before,
 .oligo:is(.loopF,.loopB) .chip {
@@ -430,16 +430,20 @@ button.copy-icon:hover {background:var(--accent-soft);border-color:var(--accent)
 }
 .oligo:is(.loopF,.loopB) .olig-seq:not(:has(.deel)) {background:var(--c-cr-bg)}
 .cr-row:is(.loopF,.loopB) .idx {color:var(--loop-color);font-weight:700}
-.lane .blk:is(.loopF,.loopB) {container-type:inline-size;display:grid;place-items:center}
-.track-caption {font:650 10px/15px var(--sans);white-space:pre}
-.track-caption::before {width:6px;height:6px;margin-right:5px}
+/* Effen crRNA-balken naast de lichtere, omrande primerblokken. */
+.lane .blk:is(.loopF,.loopB) {
+  --c-cr-bg:var(--loop-color);
+  container-type:inline-size;display:grid;place-items:center
+}
+.track-caption {color:var(--panel);font:700 10px/15px var(--sans);white-space:pre}
+.track-caption::before {background:currentColor;width:6px;height:6px;margin-right:5px}
 @container (width < 117px) {.track-caption .track-type {display:none}}
 @container (width < 76px) {.track-caption::before {display:none}}
 @container (width < 63px) {.track-caption .track-prefix {display:none}}
 @container (width < 37px) {.track-caption .track-id {display:none}}
 .loop-group h3 {margin:0 0 9px;gap:8px;font-size:15px;color:var(--loop-color)}
 .cr-row:is(.loopF,.loopB):has([aria-pressed=true]) {border-color:var(--loop-color)}
-.cr-row:is(.loopF,.loopB) .cr-select[aria-pressed=true] {background:color-mix(in srgb,var(--loop-color) 7%,var(--panel))}
+.cr-row:is(.loopF,.loopB) .cr-select[aria-pressed=true] {background:color-mix(in srgb,var(--loop-tint) 6%,var(--panel))}
 .loop-status {color:var(--loop-color);font:600 12px var(--sans)}
 .loop-status:empty {display:none}
 @media (max-width:760px) {.loop-columns {grid-template-columns:1fr}}
