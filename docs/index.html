@@ -993,7 +993,7 @@ details.cat > ul { margin: 0 0 8px; }
   var LABELS = { F1: 'F1c', B1: 'B1c' };
   function label(name) { return LABELS[name] || name; }
 
-  var state = { res: null, offset: 0, name: 'target', pick: {}, isDemo: true,
+  var state = { res: null, offset: 0, name: 'target', selections: [], isDemo: true,
                 crSt: null, seqFull: {} };
 
   // ---------------- invoerhulpjes ----------------
@@ -1194,7 +1194,6 @@ details.cat > ul { margin: 0 0 8px; }
     state.inputWarnings = inp.warnings;
     state.crSt = crSt;
     state.seq = inp.seq;
-    state.pick = {};
     saveForm();
 
     var id = ++runId;
@@ -1309,8 +1308,8 @@ details.cat > ul { margin: 0 0 8px; }
 
     var box = $('results');
     box.innerHTML = '';
+    state.selections = data.sets.map(initialSelection);
     data.sets.forEach(function (s, i) {
-      state.pick[i] = 0;
       box.appendChild(renderSet(s, i));
     });
     data.sets.forEach(syncKeuze);
@@ -1510,15 +1509,21 @@ details.cat > ul { margin: 0 0 8px; }
     }
 
     var row = el('div', 'btnrow exports');
-    var bt = el('button', 'mini copy-table', 'Alle oligo’s als tabel kopiëren');
+    var bt = el('button', 'mini copy-table', 'Oligotabel kopiëren');
     bt.setAttribute('aria-live', 'polite');
     bt.type = 'button';
     bt.addEventListener('click', function () { copy(tsv(s, idx), bt); });
-    row.appendChild(bt);
     var bj = el('button', 'mini', 'JSON kopiëren');
     bj.type = 'button';
     bj.addEventListener('click', function () { copy(jsonOf(s, idx), bj); });
-    row.appendChild(bj);
+    [bt, bj].forEach(function (button, i) {
+      var scope = el('div', 'export-scope');
+      scope.id = (i ? 'json-scope-' : 'table-scope-') + idx;
+      button.setAttribute('aria-describedby', scope.id);
+      var action = el('div', 'export-action');
+      action.append(button, scope);
+      row.appendChild(action);
+    });
     sec.insertBefore(row, ol);
 
     // ---- Tm-spreiding binnen de set ----
@@ -1604,16 +1609,15 @@ details.cat > ul { margin: 0 0 8px; }
     // ---- crRNA ----
     sec = el('div', 'section');
     var crSec = sec;
-    var bothLoops = ['loopF', 'loopB'].every(function (region) {
-      return s.crispr.some(function (candidate) { return candidate.region === region; });
-    });
+    var selection = state.selections[idx];
+    var bothLoops = selection.ids.loopF && selection.ids.loopB;
     var shown = bothLoops ? s.crispr.length : 6;
     sec.appendChild(el('div', 'eyebrow', 'crRNA-kandidaten' + (s.crispr.length > shown ? ' (beste ' + shown + ' van ' + s.crispr.length + ')' : '')));
     if (!s.crispr.length) {
       sec.appendChild(el('div', 'cr-note', 'Geen PAM-plek gevonden in de core- of loop-regio\'s.'));
     } else {
       sec.appendChild(el('div', 'hintline', bothLoops
-        ? 'Kies één kandidaat per loop. Beide staan bij Oligo’s. Klik op een selectie om die voor de kaart en export te gebruiken.'
+        ? 'Kies één kandidaat per loop. JSON bewaart beide nummers. De kaart en de tabel gebruiken de laatst aangeklikte kandidaat.'
         : 'Klik op een kandidaat om die te selecteren. Details kun je apart openen.'));
       var summary = el('div', 'cr-summary');
       summary.id = 'cr-summary-' + idx;
@@ -1636,7 +1640,7 @@ details.cat > ul { margin: 0 0 8px; }
       }
       s.crispr.slice(0, shown).forEach(function (site, k) {
         var list = groups[site.region] || cl;
-        var chosen = bothLoops ? !list.childElementCount : k === state.pick[idx];
+        var chosen = selection.ids[site.region] === k + 1;
         list.appendChild(crRow(site, k, idx, chosen));
       });
       sec.appendChild(cl);
@@ -1769,12 +1773,9 @@ details.cat > ul { margin: 0 0 8px; }
     b.appendChild(det);
     select.appendChild(body);
     select.addEventListener('click', function () {
-      state.pick[idx] = k;
-      // De selectie in de andere kolom blijft staan.
-      b.parentElement.querySelectorAll('.cr-row').forEach(function (row) {
-        var choice = row.querySelector('.cr-select');
-        choice.setAttribute('aria-pressed', String(row === b));
-      });
+      var selection = state.selections[idx];
+      selection.ids[site.region] = k + 1;
+      selection.focusRegion = site.region;
       var s = state.res[idx];
       drawSeq(s, idx);
       syncKeuze(s, idx);
@@ -1794,6 +1795,8 @@ details.cat > ul { margin: 0 0 8px; }
     var list = active.parentElement;
     var old = list.querySelector('.alternative');
     if (old) old.remove();
+    var selection = state.selections[idx];
+    updateExportScope(s, idx);
     vulCrrnaRegel(active, site);
     if (!site) return;
     var candidates = $('cr-' + idx);
@@ -1803,15 +1806,15 @@ details.cat > ul { margin: 0 0 8px; }
     candidates.querySelectorAll('.cr-select').forEach(function (choice) {
       var n = Number(choice.parentElement.dataset.candidate);
       var candidate = s.crispr[n];
-      var selected = choice.getAttribute('aria-pressed') === 'true';
+      var selected = selection.ids[candidate.region] === n + 1;
+      choice.setAttribute('aria-pressed', String(selected));
       choice.querySelector('.loop-status').textContent = selected ? '✓ Geselecteerd' : '';
       if (!selected) return;
-      var name = isLoop(candidate) ? loopLabel(candidate) : 'Core';
-      summary.appendChild(el('strong', candidate.region, name + ' #' + (n + 1)));
+      summary.appendChild(el('strong', candidate.region, candidateLabel(s, n + 1)));
       if (candidate !== site) other = candidate;
     });
-    if (other) summary.appendChild(el('span', '', 'Kaart en export · ' +
-      loopLabel(site) + ' #' + (state.pick[idx] + 1)));
+    if (other) summary.appendChild(el('span', '', 'Kaart en tabel · ' +
+      candidateLabel(s, selection.ids[selection.focusRegion])));
     if (site && (site.region === 'loopF' || site.region === 'loopB')) {
       var badge = list.closest('.set').querySelector('.badge');
       if (badge) badge.textContent = 'crRNA in ' + site.region;
@@ -1820,14 +1823,14 @@ details.cat > ul { margin: 0 0 8px; }
         vulCrrnaRegel(option, other);
         option.classList.add('alternative');
         var n = s.crispr.indexOf(other);
-        var choose = el('button', 'choose-loop', loopLabel(other) + ' voor kaart en export');
+        var choose = el('button', 'choose-loop', candidateLabel(s, n + 1) + ' voor kaart en tabel');
         choose.type = 'button';
         choose.addEventListener('click', function () {
           candidates.querySelector('[data-candidate="' + n + '"] .cr-select').click();
           active.querySelector('summary').focus({preventScroll: true});
         });
         option.appendChild(choose);
-        active.appendChild(el('span', 'active-loop', 'Gekozen voor export'));
+        active.appendChild(el('span', 'active-loop', 'Kaart en tabel · #' + selection.ids[selection.focusRegion]));
         if (n < s.crispr.indexOf(site)) active.before(option);
         else active.after(option);
       }
@@ -1923,9 +1926,30 @@ details.cat > ul { margin: 0 0 8px; }
     rij.appendChild(btn);
   }
 
+  // Nummers zijn per set 1-gebaseerd, zoals op de kandidaatkaarten.
+  // De focus bepaalt uitsluitend de bestaande enkelvoudige weergave en tabel.
+  function initialSelection(s) {
+    var ids = {};
+    var first = s.crispr[0];
+    if (first) {
+      ids[first.region] = 1;
+      if (isLoop(first)) {
+        var other = s.crispr.findIndex(function (x) { return isLoop(x) && x.region !== first.region; });
+        if (other !== -1) ids[s.crispr[other].region] = other + 1;
+      }
+    }
+    return { ids: ids, focusRegion: first ? first.region : null };
+  }
+
   function pickedSite(s, idx) {
-    if (!s.crispr.length) return null;
-    return s.crispr[state.pick[idx] || 0];
+    var selection = state.selections[idx];
+    if (!selection.focusRegion) return null;
+    return s.crispr[selection.ids[selection.focusRegion] - 1];
+  }
+
+  function candidateLabel(s, id) {
+    var site = s.crispr[id - 1];
+    return (isLoop(site) ? loopLabel(site) : 'Core') + ' #' + id;
   }
 
   // ---------------- kaart ----------------
@@ -2240,10 +2264,35 @@ details.cat > ul { margin: 0 0 8px; }
     return rows.join('\n');
   }
 
+  // Behoud de bestaande limiet voor detailrecords, ook als een selectie daarbuiten valt.
+  var JSON_CANDIDATE_LIMIT = 10;
+  function selectionMetadata(s, idx) {
+    var selection = state.selections[idx];
+    return {
+      selectedCandidateIds: selection.ids,
+      mapAndTableCandidateId: selection.ids[selection.focusRegion] || null,
+      jsonCandidateIds: s.crispr.slice(0, JSON_CANDIDATE_LIMIT).map(function (_, i) { return i + 1; })
+    };
+  }
+
+  function updateExportScope(s, idx) {
+    var meta = selectionMetadata(s, idx);
+    var count = meta.jsonCandidateIds.length;
+    var labels = Object.values(meta.selectedCandidateIds).map(function (id) {
+      return candidateLabel(s, id) + (id > count ? ' (alleen nummer)' : '');
+    });
+    $('table-scope-' + idx).textContent = count
+      ? 'crRNA · ' + candidateLabel(s, meta.mapAndTableCandidateId) : 'Geen crRNA';
+    $('json-scope-' + idx).textContent = count
+      ? 'Selectie · ' + labels.join(' en ') + '. Gegevens van ' + (count === 1 ? '#1.' : '#1 t/m #' + count + '.')
+      : 'Geen crRNA-kandidaten';
+  }
+
   function jsonOf(s, idx) {
     var site = pickedSite(s, idx);
     return JSON.stringify({
       target: state.name,
+      metadata: { selection: selectionMetadata(s, idx) },
       coordinates: '1-based, inclusief begin en eind',
       set: idx + 1,
       score: s.penalty,
@@ -2253,7 +2302,7 @@ details.cat > ul { margin: 0 0 8px; }
         return { name: label(o.name), start: off(o.start) + 1, end: off(o.end), strand: o.strand, seq: o.seq, length: o.length, tm: o.tm, gc: o.gc, dg3: o.dg3, relaxed: o.relaxed };
       }),
       primers: { F3: s.f3.seq, B3: s.b3.seq, FIP: s.fip, BIP: s.bip, LF: s.lf ? s.lf.seq : null, LB: s.lb ? s.lb.seq : null },
-      crispr: s.crispr.slice(0, 10).map(function (x) {
+      crispr: s.crispr.slice(0, JSON_CANDIDATE_LIMIT).map(function (x) {
         return { strand: x.strand, start: off(x.start) + 1, end: off(x.end), pam: x.pam, protospacer: x.protospacer, spacer_rna: x.spacer_rna, gc: x.gc, score: x.score, region: x.region, conflict: x.conflict, chosen: x === site };
       })
     }, null, 2);

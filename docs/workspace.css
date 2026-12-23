@@ -366,7 +366,12 @@ button.copy-icon:hover {background:var(--accent-soft);border-color:var(--accent)
 .set-toggle[aria-expanded=true]::before {transform:rotate(45deg)}
 .alerts > span {display:inline-block;margin-right:12px;font-size:13px}
 .alerts:not(:has(.selected-notes:not([hidden]):not(:empty), > .duplex, > span, > .conflict)) {margin-top:0}
-.exports {align-items:center;margin-bottom:12px}
+.exports {align-items:start;gap:12px 20px;margin-bottom:14px}
+.export-action {min-width:0;max-width:100%}
+.export-scope {margin-top:5px;font:12px/1.5 var(--sans);color:var(--fg-dim)}
+@container (max-width:600px) {
+  .export-action,.exports button {width:100%}
+}
 .exports button {min-height:40px}
 .exports .copy-table {display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:249px;background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
 .copy-table::before {content:"";width:14px;height:14px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor,currentColor) 0 4px/100% 1px no-repeat,linear-gradient(currentColor,currentColor) 0 9px/100% 1px no-repeat,linear-gradient(currentColor,currentColor) 5px 0/1px 100% no-repeat}
@@ -376,7 +381,6 @@ button.copy-icon:hover {background:var(--accent-soft);border-color:var(--accent)
   .result-nav .tabs {gap:10px;padding-inline:9px}
   .set-toggle {font-size:12px;padding:6px}
   .exports .copy-table {width:100%;min-width:0}
-  .exports button:last-child {font-size:12px;min-height:32px}
 }
 
 .loop-label {display:block;color:var(--fg-dim);font-size:12px}

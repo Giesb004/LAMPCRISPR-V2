@@ -159,11 +159,17 @@ const workspace = (() => {
           if (repeat) repeat.hidden = paired;
         }
       }
+      // Alleen identieke meldingen samenvoegen, met behoud van bron en tooltip.
+      const messages = new Map();
       for (const note of cr.querySelectorAll('.cr-row:has([aria-pressed=true]) .cr-note, [aria-pressed=true] .cr-let, :scope > .cr-note')) {
         if (note.hidden || note.classList.contains('duplicate-conflict')) continue;
-        const line = note.cloneNode(true);
         const loop = note.closest('.loop-group')?.querySelector('h3');
-        if (loop) line.prepend(loop.textContent + ' · ');
+        const key = loop ? note.outerHTML : note;
+        if (!messages.has(key)) messages.set(key, { line: note.cloneNode(true), loops: new Set() });
+        if (loop) messages.get(key).loops.add(loop.textContent);
+      }
+      for (const { line, loops } of messages.values()) {
+        if (loops.size) line.prepend([...loops].join(' en ') + ' · ');
         if (line.title) {
           line.tabIndex = 0;
           line.setAttribute('aria-label', line.textContent + ' — ' + line.title);
