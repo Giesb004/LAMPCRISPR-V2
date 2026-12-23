@@ -277,19 +277,16 @@ button svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.
 .set>header>div:first-child {display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;flex:1;min-width:0}
 .set>header .stats {margin:0;align-items:center}
 .set>header .infotext {flex-basis:100%}
-.set-extra[open] {flex-basis:100%}
-.set-extra .stats {padding:8px 0}
-:is(.set-extra,.quality,.oligo-details)>summary {
+:is(.quality,.oligo-details)>summary {
   display:flex;gap:9px;align-items:center;cursor:pointer;list-style:none;
   color:var(--accent);font:500 13px/1.5 var(--sans)
 }
-:is(.set-extra,.quality,.oligo-details)>summary::-webkit-details-marker {display:none}
-:is(.set-extra,.quality,.oligo-details)>summary::before,.cr-chev {
+:is(.quality,.oligo-details)>summary::-webkit-details-marker {display:none}
+:is(.quality,.oligo-details)>summary::before,.cr-chev {
   content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
   transform:rotate(-45deg);flex:none;margin-inline:3px
 }
-:is(.set-extra,.quality,.oligo-details)[open]>summary::before,.cr-select[aria-expanded=true] .cr-chev {transform:rotate(45deg)}
-.set-extra summary {min-height:32px}
+:is(.quality,.oligo-details)[open]>summary::before,.cr-select[aria-expanded=true] .cr-chev {transform:rotate(45deg)}
 .quality {padding-block:8px;border-block:1px solid var(--line)}
 .quality summary {min-height:36px;font-weight:600}
 .quality .duplex {margin:6px 0}
@@ -336,7 +333,6 @@ button.copy-icon:hover {background:var(--accent-soft);border-color:var(--accent)
   .set>header {gap:4px 10px}
   .set>header>div:first-child {flex-basis:100%;gap:3px 8px}
   .set>header .stats {gap:4px 8px}
-  .set-extra summary {min-height:36px}
 }
 @container (max-width:600px) {
   .oligo-details summary {display:grid;grid-template-columns:12px 1fr auto;gap:2px 9px}
@@ -346,4 +342,23 @@ button.copy-icon:hover {background:var(--accent-soft);border-color:var(--accent)
   .cr-select {grid-template-columns:18px minmax(0,1fr);padding:10px}
   .oligo-details :is(.olig-head,.olig-parts) {padding-inline:8px}
   button.copy-icon {min-width:40px;min-height:40px}
+}
+.result-nav {display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-right:12px}
+.result-nav .tabs {border:0}
+.set-toggle {display:flex;align-items:center;gap:8px;color:var(--accent);border:0;background:transparent}
+.set-toggle::before {content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+.set-toggle[aria-expanded=true]::before {transform:rotate(45deg)}
+.alerts > span {display:inline-block;margin-right:12px;font-size:13px}
+.alerts:not(:has(.selected-notes:not([hidden]):not(:empty), > .duplex, > span, > .conflict)) {margin-top:0}
+.exports {align-items:center;margin-bottom:12px}
+.exports button {min-height:40px}
+.exports .copy-table {display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:249px;background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.copy-table::before {content:"";width:14px;height:14px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor,currentColor) 0 4px/100% 1px no-repeat,linear-gradient(currentColor,currentColor) 0 9px/100% 1px no-repeat,linear-gradient(currentColor,currentColor) 5px 0/1px 100% no-repeat}
+.copy-table:hover {filter:brightness(.93)}
+@container (max-width:430px) {
+  .result-nav {padding-right:5px;flex-wrap:wrap}
+  .result-nav .tabs {gap:10px;padding-inline:9px}
+  .set-toggle {font-size:12px;padding:6px}
+  .exports .copy-table {width:100%;min-width:0}
+  .exports button:last-child {font-size:12px;min-height:32px}
 }

@@ -14,19 +14,27 @@ const workspace = (() => {
     return details;
   }
 
-  function compactHeader(card) {
-    const stats = card.querySelector('.stats');
-    const extra = disclosure('Setdetails', 'set-extra');
-    const metrics = create('div', 'stats');
-    // Houd de volledige maat met het waarschuwingsteken in de kop.
-    for (const field of [...stats.children].slice(2)) {
-      if (!field.querySelector('.buiten')) metrics.append(field);
+  function compactHeader(card, index, tabs, alerts) {
+    const header = card.querySelector('header');
+    const stats = header.querySelector('.stats');
+    for (const field of [...stats.children]) {
+      if (field.querySelector('.buiten')) alerts.append(field);
     }
-    extra.append(metrics);
     for (const fact of document.querySelectorAll('#facts > span:nth-child(n+3)')) {
-      metrics.append(fact.cloneNode(true));
+      stats.append(fact.cloneNode(true));
     }
-    stats.parentElement.append(extra);
+    const nav = create('div', 'result-nav');
+    const toggle = create('button', 'set-toggle', 'Setdetails');
+    header.id = 'set-details-' + index;
+    header.hidden = true;
+    toggle.setAttribute('aria-controls', header.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.onclick = () => {
+      header.hidden = !header.hidden;
+      toggle.setAttribute('aria-expanded', String(!header.hidden));
+    };
+    nav.append(tabs, toggle);
+    header.before(nav);
   }
 
   function compactCandidates(section) {
@@ -88,7 +96,6 @@ const workspace = (() => {
   function prepare(card, index, redraw, copy) {
     const body = card.querySelector('.set-body');
     const [overview, cr, orders] = body.children;
-    compactHeader(card);
     compactCandidates(cr);
     const quality = disclosure('Kwaliteitscontrole gehele set', 'quality');
     const tabs = create('div', 'tabs');
@@ -115,12 +122,19 @@ const workspace = (() => {
       }
     }
     const panels = [overview, cr, orders];
-    body.prepend(tabs, alerts);
+    compactHeader(card, index, tabs, alerts);
+    body.prepend(alerts);
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', 'Set ' + (index + 1));
     function warnings() {
       selected.replaceChildren();
       for (const note of cr.querySelectorAll('.cr-row:has([aria-pressed=true]) .cr-note, [aria-pressed=true] .cr-let, :scope > .cr-note')) {
+        // Bij een conflict staat dezelfde uitleg al in de waarschuwing.
+        // De originele notitie blijft bij de kandidaat in het crRNA-tabblad.
+        const conflict = note.parentElement.querySelector('.cr-note.conflict');
+        if (conflict && ['LF', 'LB'].some(name =>
+          note.textContent === 'overlapt de ' + name + '-primer; die moet je weglaten' &&
+          conflict.textContent.includes('primer ' + name + ' '))) continue;
         const line = note.cloneNode(true);
         if (line.title) {
           line.tabIndex = 0;

@@ -1452,7 +1452,7 @@ details.cat > ul { margin: 0 0 8px; }
 
     // ---- oligo's: wat je bestelt, met de gegevens van de onderdelen ----
     var sec = el('div', 'section');
-    sec.appendChild(el('div', 'eyebrow', 'Oligo\'s om te bestellen'));
+    sec.appendChild(el('div', 'sr', 'Oligo\'s om te bestellen'));
 
     var reg = {};
     E.setOligos(s).forEach(function (o) { reg[o.name] = o; });
@@ -1544,17 +1544,17 @@ details.cat > ul { margin: 0 0 8px; }
       sec.appendChild(el('div', 'cr-note conflict', 'De met ! gemarkeerde Tm valt buiten het ideale venster: de loop-regio liet geen betere primer toe.'));
     }
 
-    var row = el('div', 'btnrow');
-    row.style.marginTop = '10px';
-    var bt = el('button', 'mini', 'copy alles als tabel');
+    var row = el('div', 'btnrow exports');
+    var bt = el('button', 'mini copy-table', 'Alle oligo’s als tabel kopiëren');
+    bt.setAttribute('aria-live', 'polite');
     bt.type = 'button';
     bt.addEventListener('click', function () { copy(tsv(s, idx), bt); });
     row.appendChild(bt);
-    var bj = el('button', 'mini', 'copy JSON');
+    var bj = el('button', 'mini', 'JSON kopiëren');
     bj.type = 'button';
     bj.addEventListener('click', function () { copy(jsonOf(s, idx), bj); });
     row.appendChild(bj);
-    sec.appendChild(row);
+    sec.insertBefore(row, ol);
 
     // ---- Tm-spreiding binnen de set ----
     // Geen eis, een melding. Onze strafterm trekt elke primer naar het midden
