@@ -476,3 +476,51 @@ button.copy-icon:hover {background:var(--accent-soft);border-color:var(--accent)
 .cr-row>.cr-note {margin:4px 10px 6px;overflow-wrap:anywhere}
 .cr-row .cr-seq {overflow-wrap:anywhere}
 .cr-row .loop-status {color:var(--loop-color,var(--accent))}
+
+/* ---- GenBank importeren ---- */
+.gb-bar {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.gb-hint {font:400 11px var(--mono);color:var(--fg-dim)}
+.gb-panel {border:1px solid var(--line);border-radius:var(--radius);
+  background:var(--panel-2);padding:10px 11px;margin-bottom:12px}
+.gb-head {display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.gb-head strong {font:600 13px var(--sans);word-break:break-all;flex:1 1 auto}
+.gb-clear {flex:none}
+.gb-meta {font:400 11.5px var(--mono);color:var(--fg-dim);line-height:1.6;
+  margin:4px 0 9px;font-variant-numeric:tabular-nums}
+.gb-meta b {color:var(--fg);font-weight:600}
+.gb-modes {border:0;padding:0;margin:0 0 9px;display:grid;gap:4px}
+.gb-modes label {display:flex;gap:7px;align-items:center;font-size:12.5px;
+  color:var(--fg);cursor:pointer;margin:0}
+.gb-gene {display:grid;gap:6px;margin-bottom:9px}
+.gb-gene select {font:400 11.5px var(--mono);padding:4px}
+.gb-gene-count {font:400 11px var(--mono);color:var(--fg-dim)}
+.gb-panel .note {margin:0}
+
+/* ---- herkomst boven de resultaten ---- */
+.gb-origin {border:1px solid var(--line);border-radius:var(--radius);
+  background:var(--panel);padding:12px 14px;margin-bottom:16px}
+.gb-origin h3 {font:650 12px var(--sans);text-transform:uppercase;
+  letter-spacing:.065em;color:var(--accent);margin:0 0 7px}
+.gb-origin dl {display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;
+  font:400 12px var(--mono);font-variant-numeric:tabular-nums}
+.gb-origin dt {color:var(--fg-dim)}
+.gb-origin dd {margin:0;color:var(--fg);word-break:break-word}
+.gb-map {position:relative;height:26px;margin-top:11px;border:1px solid var(--line);
+  border-radius:3px;background:var(--panel-2);overflow:hidden}
+.gb-map .gb-sel {position:absolute;top:0;bottom:0;background:var(--accent-soft);
+  border-left:2px solid var(--accent);border-right:2px solid var(--accent)}
+.gb-map .gb-gene-mark {position:absolute;height:6px;border-radius:2px;
+  background:var(--c-f2);opacity:.65}
+.gb-map .gb-gene-mark.rev {top:15px;background:var(--c-b2)}
+.gb-map .gb-gene-mark.fwd {top:5px}
+.gb-scale {display:flex;justify-content:space-between;font:400 10px var(--mono);
+  color:var(--fg-dim);margin-top:3px;font-variant-numeric:tabular-nums}
+.gb-genes-here {font:400 11.5px var(--mono);color:var(--fg-dim);margin-top:8px;
+  line-height:1.6}
+.gb-genes-here b {color:var(--fg);font-weight:600}
+@media (max-width:600px) {
+  .gb-origin dl {grid-template-columns:1fr;gap:1px}
+  .gb-origin dt {margin-top:5px}
+}
+.gb-export-row {display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.gb-scope {font:400 11px var(--mono);padding:3px 5px;max-width:150px}

@@ -556,9 +556,10 @@ details.cat > ul { margin: 0 0 8px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 
-<link rel="stylesheet" href="workspace.css?v=uitleg">
+<link rel="stylesheet" href="workspace.css?v=genbank">
 <link rel="stylesheet" href="install.css">
 <script src="engine.js"></script>
+<script src="genbank.js"></script>
 
 <div class="shell">
   <header class="top">
@@ -616,6 +617,19 @@ details.cat > ul { margin: 0 0 8px; }
               <li>Plak één FASTA-record of platte DNA-tekst. De tool leest meerdere records als één doorlopende sequentie en gebruikt de eerste naam.</li>
               <li>Laat <b>Van</b> en <b>Tot en met</b> leeg voor de hele sequentie. Beide posities tellen mee. De kaart behoudt de oorspronkelijke nummering.</li>
               <li>De browser kan na een berekening je instellingen onthouden, ook het zoekbereik. Controleer dit bij een nieuw target. De targetsequentie wordt niet als voorkeur opgeslagen.</li>
+            </ul>
+          </details>
+          <details class="cat">
+            <summary>GenBank importeren en exporteren<span class="cat-gist">Werken met .gb, .gbk en .gbff</span></summary>
+            <ul>
+              <li>Met <b>GenBank importeren</b> lees je een bestand van maximaal 25 MB in. Het blijft in je browser; er gaat niets naar een server.</li>
+              <li>Je kiest de <b>volledige sequentie</b>, een <b>geannoteerd gen</b> uit de doorzoekbare lijst, of een <b>handmatige regio</b> via <b>Van</b> en <b>Tot en met</b>. Een gen en de bijbehorende CDS staan als één regel in de lijst.</li>
+              <li>Een berekening gaat tot <b>8.000 nt</b>. Dat is geen eigenschap van het bestandsformaat maar van de zoeker: die combineert primerkandidaten, en bij 12.000 nt loopt het geheugengebruik boven een gigabyte uit. Bij een grotere regio krijg je een melding met de uitweg.</li>
+              <li>Annotaties op de <b>min-streng</b> en met <b>join()</b> worden gelezen zoals ze er staan. De tool rekent altijd op de plus-streng — LAMP werkt op dubbelstrengs DNA — en bij een gen met meerdere delen op het hele bereik van begin tot eind, niet op de aaneengeplakte exonen.</li>
+              <li>Een locatievorm die niet eenduidig te lezen is (een verwijzing naar een ander record, een join over beide strengen, een positie tussen twee basen) wordt <b>gemeld</b> en overgeslagen, niet geraden.</li>
+              <li>Pas je de sequentie daarna met de hand aan, dan laat de tool de koppeling met het bestand los: de posities in het record zouden dan niet meer kloppen.</li>
+              <li><b>GenBank exporteren</b> staat bij <b>Oligo’s</b>, naast <b>JSON kopiëren</b>. Je kiest de getoonde set of alle sets. Het bestand bevat de <b>volledige</b> invoersequentie, de oorspronkelijke annotaties en de primers, het amplicon, de core en het gekozen crRNA met hun positie en streng.</li>
+              <li>FIP en BIP staan niet als één kenmerk in het bestand: ze bestaan uit twee delen op tegengestelde strengen, en dat kan GenBank niet uitdrukken. De delen (F1c, F2, B1c, B2) staan los geannoteerd; de te bestellen oligo’s staan voluit in het commentaarblok.</li>
             </ul>
           </details>
           <details class="cat">
@@ -704,6 +718,39 @@ details.cat > ul { margin: 0 0 8px; }
         </div>
         <details class="group" id="section-target" open>
           <summary><svg class="setting-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3c0 10 14 8 14 18M19 3c0 10-14 8-14 18M6 6h12M9 10h6M9 14h6M6 18h12"/></svg>Target</summary>
+
+        <div class="gb-bar">
+          <button type="button" class="mini" id="btn-gb">GenBank importeren</button>
+          <span class="gb-hint">.gb · .gbk · .gbff</span>
+          <input type="file" id="gb-file" accept=".gb,.gbk,.gbff,.genbank" hidden>
+        </div>
+        <div class="note bad" id="gb-error" role="alert" hidden></div>
+        <div class="gb-panel" id="gb-panel" hidden>
+          <div class="gb-head">
+            <strong id="gb-file-name"></strong>
+            <button type="button" class="mini gb-clear" id="gb-clear">Loskoppelen</button>
+          </div>
+          <div class="gb-meta" id="gb-meta"></div>
+          <div class="row" id="gb-record-row" hidden>
+            <div>
+              <label for="gb-record">Record</label>
+              <select id="gb-record"></select>
+            </div>
+          </div>
+          <fieldset class="gb-modes">
+            <legend class="sr">Welk deel van het record</legend>
+            <label><input type="radio" name="gbmode" value="full" checked> Volledige sequentie</label>
+            <label><input type="radio" name="gbmode" value="gene"> Geannoteerd gen selecteren</label>
+            <label><input type="radio" name="gbmode" value="manual"> Handmatig regio selecteren</label>
+          </fieldset>
+          <div class="gb-gene" id="gb-gene-row" hidden>
+            <label for="gb-gene-search">Zoek op gennaam, locus tag of positie</label>
+            <input type="search" id="gb-gene-search" placeholder="bijvoorbeeld malK of b4035" autocomplete="off">
+            <select id="gb-gene" size="6" aria-label="Geannoteerde genen"></select>
+            <div class="gb-gene-count" id="gb-gene-count"></div>
+          </div>
+          <div class="note" id="gb-note" role="status" hidden></div>
+        </div>
 
         <label for="seq">Eén sequentie (FASTA of platte DNA-tekst)</label>
         <textarea id="seq" spellcheck="false" placeholder="&gt;mijn_target&#10;ACGTACGT..."></textarea>
@@ -950,7 +997,7 @@ details.cat > ul { margin: 0 0 8px; }
 </div>
 
 <script src="layout.js"></script>
-<script src="workspace.js?v=uitleg"></script>
+<script src="workspace.js?v=genbank"></script>
 <script>
 (function () {
   'use strict';
@@ -1147,6 +1194,299 @@ details.cat > ul { margin: 0 0 8px; }
     $('to').placeholder = n ? String(n) : 'eind';
   }
 
+  // ---------------- GenBank ----------------
+  /* De app houdt het oorspronkelijke record vast en schrijft alleen de gekozen
+     regio in het sequentieveld. Twee afspraken houden de coordinaten kloppend:
+
+       1. In het veld staat altijd de PLUS-streng, ook bij een gen op de
+          min-streng. LAMP amplificeert dubbelstrengs DNA en de zoeker kiest
+          zelf welke kant F en B worden; het omdraaien van de sequentie zou
+          alleen de coordinaten onleesbaar maken. De streng van het gen staat
+          er als gegeven bij.
+       2. Bij een gen met join() nemen we het hele bereik van het eerste tot
+          het laatste deel, niet de aaneengeplakte exonen: LAMP werkt op
+          genomisch DNA, niet op mRNA. De losse delen staan in het overzicht.
+
+     gb.regionStart is de 1-based positie in het record waar de inhoud van het
+     sequentieveld begint. Recordcoordinaat = off(x) + gb.regionStart. Staat er
+     het hele record in, dan is dat 1 en verandert er niets aan het bestaande
+     gedrag. */
+  var gb = {
+    fileName: '', records: [], index: 0, genes: [], mode: 'full',
+    selection: null, regionStart: 1, snapshot: null, warnings: []
+  };
+
+  function gbActive() { return gb.records.length > 0 && gb.snapshot !== null; }
+  function gbRecord() { return gb.records[gb.index] || null; }
+
+  function gbReset(reden) {
+    var had = gb.records.length > 0;
+    gb.fileName = ''; gb.records = []; gb.index = 0; gb.genes = [];
+    gb.mode = 'full'; gb.selection = null; gb.regionStart = 1;
+    gb.snapshot = null; gb.warnings = [];
+    $('gb-panel').hidden = true;
+    $('gb-file').value = '';
+    gbError('');
+    if (had && reden) gbNote(reden, 'warn');
+    else $('gb-note').hidden = true;
+  }
+
+  function gbError(tekst) {
+    var box = $('gb-error');
+    box.textContent = tekst || '';
+    box.hidden = !tekst;
+  }
+
+  function gbNote(tekst, soort) {
+    var box = $('gb-note');
+    box.className = 'note' + (soort ? ' ' + soort : '');
+    box.textContent = tekst || '';
+    box.hidden = !tekst;
+  }
+
+  function nt(n) { return Number(n).toLocaleString('nl-NL'); }
+
+  function gbOpen(file) {
+    if (!file) return;
+    gbError('');
+    var max = GenBank.LIMITS.importBytes;
+    if (file.size > max) {
+      gbReset('');
+      gbError('Dit bestand is ' + (file.size / 1048576).toFixed(1) +
+        ' MB. De tool leest bestanden tot ' + (max / 1048576) +
+        ' MB. Knip het record op of gebruik een kleiner bestand.');
+      return;
+    }
+    var knop = $('btn-gb');
+    var oudeTekst = knop.textContent;
+    knop.disabled = true;
+    knop.textContent = 'inlezen\u2026';
+    var lezer = new FileReader();
+    lezer.onerror = function () {
+      knop.disabled = false; knop.textContent = oudeTekst;
+      gbError('Het bestand kon niet gelezen worden.');
+    };
+    lezer.onload = function () {
+      // Eén frame wachten, zodat de knopstatus zichtbaar wordt voordat het
+      // ontleden begint. Een bestand van 30 MB kost ongeveer een halve
+      // seconde; daarvoor is een aparte worker niet nodig.
+      setTimeout(function () {
+        var uit;
+        try {
+          uit = GenBank.parse(String(lezer.result));
+        } catch (err) {
+          knop.disabled = false; knop.textContent = oudeTekst;
+          gbReset('');
+          gbError('Dit bestand kon niet als GenBank gelezen worden.');
+          return;
+        }
+        knop.disabled = false; knop.textContent = oudeTekst;
+        if (!uit.records.length) {
+          gbReset('');
+          gbError('Geen GenBank-record gevonden. Controleer of het bestand met ' +
+            'een LOCUS-regel begint.');
+          return;
+        }
+        var bruikbaar = uit.records.filter(function (r) { return r.seq.length > 0; });
+        if (!bruikbaar.length) {
+          gbReset('');
+          gbError('Het bestand bevat annotaties maar geen sequentie (geen ORIGIN-blok).');
+          return;
+        }
+        gb.fileName = file.name;
+        gb.records = bruikbaar;
+        gb.index = 0;
+        gb.warnings = uit.warnings.slice();
+        if (bruikbaar.length < uit.records.length) {
+          gb.warnings.push((uit.records.length - bruikbaar.length) +
+            ' record(s) zonder sequentie overgeslagen.');
+        }
+        gbFillRecords();
+        gbSelectRecord(0);
+        $('gb-panel').hidden = false;
+      }, 0);
+    };
+    lezer.readAsText(file);
+  }
+
+  function gbFillRecords() {
+    var sel = $('gb-record');
+    sel.innerHTML = '';
+    gb.records.forEach(function (r, i) {
+      var o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = (r.version || r.accession || r.name) + ' · ' + nt(r.seq.length) + ' nt';
+      sel.appendChild(o);
+    });
+    sel.value = '0';
+    $('gb-record-row').hidden = gb.records.length < 2;
+  }
+
+  function gbSelectRecord(i) {
+    gb.index = i;
+    var rec = gbRecord();
+    gb.genes = GenBank.genes(rec);
+    $('gb-file-name').textContent = gb.fileName;
+    var meta = [];
+    meta.push('<b>' + escapeText(rec.version || rec.accession || rec.name) + '</b>');
+    if (rec.definition) meta.push(escapeText(rec.definition.slice(0, 90)));
+    if (rec.organism) meta.push(escapeText(rec.organism));
+    meta.push('<b>' + nt(rec.seq.length) + '</b> nt' +
+      (rec.topology === 'circular' ? ' · circulair' : ''));
+    meta.push('<b>' + nt(gb.genes.length) + '</b> gen/CDS');
+    $('gb-meta').innerHTML = meta.join(' · ');
+    gbFillGenes('');
+    var modus = document.querySelector('input[name="gbmode"]:checked');
+    gb.mode = modus ? modus.value : 'full';
+    gbApply();
+  }
+
+  var GB_GENE_LIMIT = 300;
+  function gbFillGenes(zoek) {
+    var sel = $('gb-gene');
+    var term = String(zoek || '').toLowerCase().trim();
+    var treffers = term
+      ? gb.genes.filter(function (g) { return g.search.indexOf(term) !== -1; })
+      : gb.genes;
+    sel.innerHTML = '';
+    treffers.slice(0, GB_GENE_LIMIT).forEach(function (g, i) {
+      var o = document.createElement('option');
+      o.value = String(gb.genes.indexOf(g));
+      o.textContent = g.label + (g.product ? ' · ' + g.product.slice(0, 40) : '');
+      if (i === 0) o.selected = true;
+      sel.appendChild(o);
+    });
+    var tel = treffers.length;
+    $('gb-gene-count').textContent = tel === 0
+      ? 'Geen gen gevonden'
+      : (tel > GB_GENE_LIMIT
+        ? 'Eerste ' + GB_GENE_LIMIT + ' van ' + nt(tel) + ' · zoek om te verfijnen'
+        : nt(tel) + (tel === 1 ? ' gen' : ' genen'));
+  }
+
+  /* Bepaalt de regio, schrijft die in het sequentieveld en zet de bestaande
+     begin- en eindvelden. Alles wat daarna gebeurt gaat via de gewone weg. */
+  function gbApply() {
+    var rec = gbRecord();
+    if (!rec) return;
+    $('gb-gene-row').hidden = gb.mode !== 'gene';
+    var start = 1, eind = rec.seq.length, keuze = null;
+
+    if (gb.mode === 'gene') {
+      var gkeuze = $('gb-gene').value;
+      var g = gb.genes[parseInt(gkeuze, 10)];
+      if (!g || !g.span) {
+        gbNote('Kies een gen uit de lijst.', '');
+        return;
+      }
+      keuze = g;
+      start = g.span[0];
+      eind = g.span[1];
+    }
+
+    var lengte = eind - start + 1;
+    /* Alle meldingen samen, niet de ene in plaats van de andere: een melding
+       over een locatievorm die de tool niet kan lezen mag niet verdwijnen
+       achter een melding over de lengte. */
+    var berichten = [], ernstig = false;
+    if (gb.mode === 'full' && rec.seq.length > GenBank.LIMITS.analysisNt) {
+      berichten.push('Dit record is ' + nt(rec.seq.length) + ' nt. De tool rekent tot ' +
+        nt(GenBank.LIMITS.analysisNt) + ' nt per berekening. Kies een gen of een ' +
+        'eigen regio, of beperk het bereik met Van en Tot en met.');
+      ernstig = true;
+    } else if (lengte > GenBank.LIMITS.analysisNt) {
+      berichten.push('Deze regio is ' + nt(lengte) + ' nt en daarmee groter dan de ' +
+        nt(GenBank.LIMITS.analysisNt) + ' nt die de tool per berekening aankan. ' +
+        'Beperk het bereik met Van en Tot en met.');
+      ernstig = true;
+    } else if (lengte > GenBank.LIMITS.warnNt) {
+      berichten.push('Deze regio is ' + nt(lengte) + ' nt. Een berekening duurt hier ' +
+        'merkbaar langer dan bij een gebruikelijk doelwit van ongeveer 1000 nt.');
+    }
+    if (gb.mode === 'manual') {
+      berichten.unshift('Vul hieronder bij Van en Tot en met de positie in het ' +
+        'record in. Laat je ze leeg, dan telt de hele sequentie.');
+    }
+    gb.warnings.forEach(function (w) { berichten.push(w); ernstig = true; });
+    gbNote(berichten.join(' '), ernstig ? 'warn' : '');
+
+    // Wat er in het sequentieveld komt. Bij een record dat te groot is voor
+    // het veld laden we alleen de gekozen regio; de rest blijft in het geheugen.
+    var veldStart = 1, veldSeq;
+    if (rec.seq.length <= GB_INLINE_NT) {
+      veldSeq = rec.seq;
+    } else {
+      veldStart = start;
+      veldSeq = rec.seq.slice(start - 1, eind);
+      if (gb.mode === 'full') {
+        veldStart = 1;
+        veldSeq = rec.seq.slice(0, GB_INLINE_NT);
+        gbNote(($('gb-note').textContent ? $('gb-note').textContent + ' ' : '') +
+          'Dit record is te groot om in zijn geheel in het sequentieveld te ' +
+          'zetten. De eerste ' + nt(GB_INLINE_NT) + ' nt staan er nu in. Kies een ' +
+          'gen of een eigen regio om een ander deel te laden.', 'warn');
+      }
+    }
+
+    var kop = '>' + (rec.version || rec.accession || rec.name) +
+      (keuze ? ' ' + (keuze.gene || keuze.locusTag || 'regio') : '') +
+      ' ' + veldStart + '-' + (veldStart + veldSeq.length - 1);
+    var tekst = kop + '\n' + veldSeq.replace(/(.{60})/g, '$1\n').replace(/\n$/, '');
+    $('seq').value = tekst;
+    gb.regionStart = veldStart;
+    gb.selection = keuze ? {
+      label: keuze.gene || keuze.locusTag || 'regio',
+      gene: keuze.gene, locusTag: keuze.locusTag, product: keuze.product,
+      strand: keuze.strand, segments: keuze.segments.slice(),
+      locationRaw: keuze.locationRaw, span: keuze.span
+    } : null;
+
+    /* De bestaande velden Van en Tot en met blijven de bron van waarheid voor
+       het zoekbereik; er komt geen tweede stel coordinaatvelden bij.
+         - gen:       wij vullen ze met de grenzen van het gen;
+         - volledig:  wij maken ze leeg, dus het hele record;
+         - handmatig: wij laten staan wat de gebruiker er zelf in zet. */
+    if (veldStart === 1 && keuze) {
+      $('from').value = String(start);
+      $('to').value = String(eind);
+    } else if (gb.mode !== 'manual') {
+      $('from').value = '';
+      $('to').value = '';
+    }
+    gb.snapshot = tekst;
+    state.isDemo = false;
+    updateMeta();
+    showInputStatus();
+  }
+
+  // Hoeveel nt we bereid zijn in het tekstveld te zetten. Daarboven wordt
+  // updateMeta merkbaar traag: parseInput kost ongeveer 56 ms per miljoen nt
+  // en draait bij elke toetsaanslag.
+  var GB_INLINE_NT = 1000000;
+
+  /* Recordcoordinaat (1-based) van een interne, 0-based positie. */
+  function gbCoord(x) { return off(x) + gb.regionStart; }
+
+  /* De herkomstgegevens die bij een berekening horen. Wordt in run()
+     vastgelegd, zodat een export altijd bij de doorgerekende invoer past. */
+  function gbViewSnapshot() {
+    if (!gbActive()) return null;
+    var rec = gbRecord();
+    return {
+      fileName: gb.fileName,
+      regionStart: gb.regionStart,
+      selection: gb.selection,
+      record: {
+        name: rec.name, accession: rec.accession, version: rec.version,
+        definition: rec.definition, organism: rec.organism, source: rec.source,
+        keywords: rec.keywords, topology: rec.topology, molecule: rec.molecule,
+        division: rec.division, date: rec.date, length: rec.seq.length,
+        seq: rec.seq, features: rec.features
+      },
+      genes: gb.genes
+    };
+  }
+
   // Alleen voor de toelichting bij de getoonde resultaten. Geen opslag of gewijzigde invoer.
   function multipleRecords(raw) {
     return (raw.match(/^[ \t]*>/gm) || []).length > 1;
@@ -1211,7 +1551,8 @@ details.cat > ul { margin: 0 0 8px; }
     pendingView = {
       fields: viewOfForm(), isDemo: state.isDemo,
       lampSt: lamp, placement: opts.placement, offset: inp.offset, name: inp.name,
-      inputWarnings: inp.warnings, crSt: crSt, seq: inp.seq
+      inputWarnings: inp.warnings, crSt: crSt, seq: inp.seq,
+      full: inp.full, gb: gbViewSnapshot()
     };
     showInputStatus();
     saveForm();
@@ -1248,7 +1589,8 @@ details.cat > ul { margin: 0 0 8px; }
     var completed = pendingView;
     pendingView = null;
     resultView = completed.fields;
-    ['lampSt', 'placement', 'offset', 'name', 'inputWarnings', 'crSt', 'seq'].forEach(function (key) {
+    ['lampSt', 'placement', 'offset', 'name', 'inputWarnings', 'crSt', 'seq',
+     'full', 'gb'].forEach(function (key) {
       state[key] = completed[key];
     });
     state.res = data.sets;
@@ -1365,6 +1707,90 @@ details.cat > ul { margin: 0 0 8px; }
     workspace.results(box, function (i) {
       drawSeq(data.sets[i], i);
     }, copy);
+    // Boven de keuzestrip, zodat de herkomst het eerste is wat je leest.
+    if (state.gb) box.prepend(gbOrigin());
+  }
+
+  /* Compact overzicht van de herkomst. Gebruikt state.gb: de momentopname van
+     het record zoals het bij deze berekening hoorde, niet de huidige invoer. */
+  function gbOrigin() {
+    var snap = state.gb, rec = snap.record;
+    var van = state.offset + snap.regionStart;
+    var tot = van + state.seq.length - 1;
+    var wrap = el('div', 'gb-origin');
+    wrap.appendChild(el('h3', '', 'Herkomst · GenBank'));
+
+    var dl = document.createElement('dl');
+    function rij(naam, waarde) {
+      dl.appendChild(el('dt', '', naam));
+      dl.appendChild(el('dd', '', waarde));
+    }
+    rij('Record', (rec.version || rec.accession || rec.name) +
+      (rec.topology === 'circular' ? ' · circulair' : ''));
+    if (rec.definition) rij('Omschrijving', rec.definition);
+    if (rec.organism) rij('Organisme', rec.organism);
+    rij('Bestand', snap.fileName);
+    rij('Recordlengte', nt(rec.length) + ' nt');
+    if (snap.selection) {
+      var sel = snap.selection;
+      rij('Gekozen gen', (sel.gene || sel.locusTag || 'regio') +
+        (sel.gene && sel.locusTag ? ' (' + sel.locusTag + ')' : '') +
+        ' · streng ' + (sel.strand === '-' ? '\u2212' : '+'));
+      if (sel.product) rij('Product', sel.product);
+      rij('Annotatie', sel.locationRaw +
+        (sel.segments.length > 1 ? ' · ' + sel.segments.length + ' delen' : ''));
+    } else {
+      rij('Gekozen regio', 'handmatig bereik');
+    }
+    rij('Positie in record', nt(van) + '\u2013' + nt(tot) + ' (' + nt(tot - van + 1) + ' nt)');
+    wrap.appendChild(dl);
+
+    // Balk: het hele record, met de gekozen regio en de genen die erin liggen.
+    var kaart = el('div', 'gb-map');
+    var totaal = Math.max(1, rec.length);
+    var pct = function (x) { return (100 * x / totaal).toFixed(4) + '%'; };
+    // Eerst de band, dan de genen: zo blijft het gekozen gen zichtbaar binnen
+    // de markering in plaats van eronder te verdwijnen.
+    var band = el('div', 'gb-sel');
+    band.style.left = pct(van - 1);
+    band.style.width = 'max(3px, ' + pct(tot - van + 1) + ')';
+    band.title = 'Doorgerekende regio ' + van + '\u2013' + tot;
+    kaart.appendChild(band);
+    (snap.genes || []).forEach(function (g) {
+      // Elk deel apart, zodat een gen met join() niet als één aaneengesloten
+      // blok wordt getekend.
+      (g.segments && g.segments.length ? g.segments : [g.span]).forEach(function (seg) {
+        if (!seg) return;
+        var mark = el('div', 'gb-gene-mark ' + (g.strand === '-' ? 'rev' : 'fwd'));
+        mark.style.left = pct(seg[0] - 1);
+        mark.style.width = 'max(1px, ' + pct(seg[1] - seg[0] + 1) + ')';
+        mark.title = g.label;
+        kaart.appendChild(mark);
+      });
+    });
+    wrap.appendChild(kaart);
+    var schaal = el('div', 'gb-scale');
+    schaal.appendChild(el('span', '', '1'));
+    schaal.appendChild(el('span', '', nt(rec.length) + ' nt'));
+    wrap.appendChild(schaal);
+
+    // Welke genen raken de doorgerekende regio?
+    var hier = (snap.genes || []).filter(function (g) {
+      return g.span && g.span[0] <= tot && g.span[1] >= van;
+    });
+    var regel = el('div', 'gb-genes-here');
+    if (!hier.length) {
+      regel.textContent = 'Geen geannoteerd gen in deze regio.';
+    } else {
+      var namen = hier.slice(0, 12).map(function (g) {
+        return (g.gene || g.locusTag || 'zonder naam') +
+          ' (' + g.span[0] + '\u2013' + g.span[1] + (g.strand === '-' ? ', \u2212' : ', +') + ')';
+      });
+      regel.innerHTML = '<b>' + hier.length + '</b> geannoteerd(e) gen(en) in deze regio: ' +
+        escapeText(namen.join(' \u00b7 ')) + (hier.length > 12 ? ' \u2026' : '');
+    }
+    wrap.appendChild(regel);
+    return wrap;
   }
 
   // ---------------- een set ----------------
@@ -1566,6 +1992,36 @@ details.cat > ul { margin: 0 0 8px; }
       action.append(button, scope);
       row.appendChild(action);
     });
+    // Naast JSON kopiëren: hetzelfde resultaat als annotaties in een .gb-bestand.
+    var bg = el('button', 'mini', 'GenBank exporteren');
+    bg.type = 'button';
+    bg.title = 'Download een .gb-bestand met de volledige invoersequentie en deze annotaties';
+    var bereik = document.createElement('select');
+    bereik.className = 'gb-scope';
+    bereik.setAttribute('aria-label', 'Welke sets exporteren');
+    [['set', 'Geselecteerde set'], ['alle', 'Alle sets']].forEach(function (paar) {
+      var o = document.createElement('option');
+      o.value = paar[0];
+      o.textContent = paar[1];
+      bereik.appendChild(o);
+    });
+    bg.addEventListener('click', function () {
+      var alles = bereik.value === 'alle';
+      var lijst = alles
+        ? (state.res || []).map(function (_, i) { return i; })
+        : [idx];
+      gbExport(lijst, bg);
+    });
+    var gbScope = el('div', 'export-scope');
+    gbScope.id = 'gb-scope-' + idx;
+    gbScope.textContent = 'Volledige invoersequentie · 1-based coördinaten';
+    bg.setAttribute('aria-describedby', gbScope.id);
+    var gbAction = el('div', 'export-action');
+    var gbRij = el('div', 'gb-export-row');
+    gbRij.append(bg, bereik);
+    gbAction.append(gbRij, gbScope);
+    row.appendChild(gbAction);
+
     var stale = el('div', 'note warn export-notice', 'Je kopieert de vorige berekening. De gewijzigde invoer is nog niet verwerkt.');
     stale.hidden = true;
     sec.insertBefore(stale, ol);
@@ -2353,6 +2809,215 @@ details.cat > ul { margin: 0 0 8px; }
     }, null, 2);
   }
 
+  // ---------------- GenBank exporteren ----------------
+  /* Wat hier uit komt hoort bij de DOORGEREKENDE invoer: state.full, state.gb,
+     state.offset en state.res worden in onDone vastgelegd. Wie daarna de
+     sequentie aanpast krijgt de bestaande melding "Je kopieert de vorige
+     berekening" te zien; het bestand blijft bij de resultaten horen die op het
+     scherm staan.
+
+     Coordinaten: de interne posities zijn 0-based en het eind is exclusief.
+     GenBank is 1-based en inclusief, dus start + 1 en eind onveranderd. */
+  function gbBase() { return state.gb ? state.gb.regionStart : 1; }
+  function gbPos(x) { return off(x) + gbBase(); }
+
+  function gbLoc(start, end, strand) {
+    var a = gbPos(start), b = gbPos(end) - 1;
+    var tekst = a === b ? String(a) : a + '..' + b;
+    return strand === '-' ? 'complement(' + tekst + ')' : tekst;
+  }
+
+  function gbExportFeatures(indices) {
+    var feats = [];
+    var snap = state.gb;
+
+    // 1. De oorspronkelijke annotaties, letterlijk zoals ze in het bestand
+    //    stonden. We geven locationRaw door en niet onze eigen opbouw, zodat
+    //    join(), order() en partiele grenzen exact behouden blijven.
+    if (snap) {
+      (snap.record.features || []).forEach(function (f) {
+        if (f.key === 'source') return;
+        if (f.location && f.location.unsupported) return;
+        var quals = [];
+        Object.keys(f.qualifiers || {}).forEach(function (naam) {
+          if (quals.length >= 8) return;
+          var w = f.qualifiers[naam];
+          if (naam === 'translation') return;       // lang en niet nodig
+          quals.push({ name: naam, value: w });
+        });
+        feats.push({ key: f.key, location: f.locationRaw, qualifiers: quals });
+      });
+    }
+
+    // 2. Wat er is doorgerekend.
+    var van = gbPos(0), tot = gbPos(state.seq.length) - 1;
+    feats.push({
+      key: 'misc_feature', location: van === tot ? String(van) : van + '..' + tot,
+      qualifiers: [
+        { name: 'label', value: 'LAMPCRISPR_analysegebied' },
+        { name: 'note', value: 'Door LAMPCRISPR doorgerekende regio, ' +
+          (tot - van + 1) + ' nt' +
+          (snap && snap.selection
+            ? '; gekozen via annotatie ' + snap.selection.locationRaw : '') }
+      ]
+    });
+
+    // 3. Per set de oligo's, het amplicon, de core en het gekozen crRNA.
+    indices.forEach(function (idx) {
+      var st = state.res[idx];
+      if (!st) return;
+      var tag = 'set' + (idx + 1);
+      feats.push({
+        key: 'misc_feature', location: gbLoc(st.amplicon[0], st.amplicon[1], '+'),
+        qualifiers: [
+          { name: 'label', value: tag + '_amplicon_F3_B3' },
+          { name: 'note', value: 'LAMP-amplicon F3 t/m B3, ' +
+            (st.amplicon[1] - st.amplicon[0]) + ' bp; LAMP-score ' +
+            st.penalty.toFixed(2) }
+        ]
+      });
+      feats.push({
+        key: 'misc_feature', location: gbLoc(st.core[0], st.core[1], '+'),
+        qualifiers: [
+          { name: 'label', value: tag + '_core' },
+          { name: 'note', value: 'Enkelstrengs core tussen F1c en B1c, ' +
+            (st.core[1] - st.core[0]) + ' nt' }
+        ]
+      });
+      E.setOligos(st).forEach(function (o) {
+        var naam = label(o.name);
+        var deelVan = (naam === 'F1c' || naam === 'F2')
+          ? "FIP (5'-F1c-F2-3')"
+          : ((naam === 'B1c' || naam === 'B2') ? "BIP (5'-B1c-B2-3')" : '');
+        var note = 'LAMP-primer ' + naam + '; ' + o.length + ' nt; Tm ' +
+          o.tm.toFixed(1) + ' C; GC ' + o.gc.toFixed(1) + '%';
+        if (deelVan) note += '; onderdeel van ' + deelVan;
+        if (o.relaxed) note += '; met verruimde criteria gekozen';
+        feats.push({
+          key: 'primer_bind', location: gbLoc(o.start, o.end, o.strand),
+          qualifiers: [
+            { name: 'label', value: tag + '_' + naam },
+            { name: 'note', value: note }
+          ]
+        });
+      });
+      selectedCandidates(st, idx).forEach(function (item) {
+        var x = item.site;
+        feats.push({
+          key: 'misc_binding', location: gbLoc(x.start, x.end, x.strand),
+          qualifiers: [
+            { name: 'label', value: tag + '_crRNA_' + item.id },
+            { name: 'bound_moiety', value: (state.crSt && state.crSt.label) ||
+              'CRISPR-effector' },
+            { name: 'note', value: 'Doelwit van crRNA #' + item.id +
+              '; PAM ' + x.pam + '; protospacer ' + x.protospacer +
+              '; spacer (RNA) ' + x.spacer_rna + '; streng ' + x.strand +
+              (x.region ? '; regio ' + x.region : '') }
+          ]
+        });
+      });
+    });
+    return feats;
+  }
+
+  function gbExportComments(indices) {
+    var regels = [];
+    regels.push('Ontworpen met LAMPCRISPR (engine ' + E.version + ').');
+    regels.push('Coordinaten zijn 1-based en inclusief, in het stelsel van dit record.');
+    if (state.gb) {
+      regels.push('Bron: ' + state.gb.fileName + ', record ' +
+        (state.gb.record.version || state.gb.record.accession || state.gb.record.name) + '.');
+    }
+    regels.push('Doorgerekende regio: ' + gbPos(0) + '-' + (gbPos(state.seq.length) - 1) + '.');
+    regels.push('FIP en BIP zijn niet als een enkel kenmerk vast te leggen: zij');
+    regels.push('bestaan uit twee delen op tegengestelde strengen. De delen staan');
+    regels.push('los geannoteerd (F1c, F2, B1c, B2); de te bestellen oligo\u2019s staan');
+    regels.push('hieronder voluit.');
+    indices.forEach(function (idx) {
+      var st = state.res[idx];
+      if (!st) return;
+      var tag = 'set' + (idx + 1);
+      regels.push('');
+      regels.push(tag + ' | LAMP-score ' + st.penalty.toFixed(2) +
+        ' | amplicon ' + (st.amplicon[1] - st.amplicon[0]) + ' bp' +
+        ' | core ' + (st.core[1] - st.core[0]) + ' nt');
+      regels.push('  F3  ' + st.f3.seq);
+      regels.push('  B3  ' + st.b3.seq);
+      regels.push('  FIP ' + st.fip);
+      regels.push('  BIP ' + st.bip);
+      if (st.lf) regels.push('  LF  ' + st.lf.seq);
+      if (st.lb) regels.push('  LB  ' + st.lb.seq);
+      selectedCandidates(st, idx).forEach(function (item) {
+        regels.push('  crRNA #' + item.id + ' spacer ' + item.site.spacer_rna);
+        if (state.crSt && state.crSt.scaffold) {
+          regels.push('  crRNA #' + item.id + ' volledig ' +
+            state.crSt.scaffold + item.site.spacer_rna);
+        }
+      });
+    });
+    return regels;
+  }
+
+  function gbExportText(indices) {
+    var snap = state.gb;
+    var rec = snap ? snap.record : null;
+    var volledig = rec ? rec.seq : (state.full || '');
+    var naam = rec ? (rec.name || 'record') : (state.name || 'target');
+    return GenBank.format({
+      name: naam,
+      sequence: volledig,
+      definition: (rec && rec.definition)
+        ? rec.definition
+        : 'LAMP-primerset voor ' + naam + ', ontworpen met LAMPCRISPR.',
+      accession: rec ? rec.accession : '',
+      version: rec ? rec.version : '',
+      keywords: rec ? rec.keywords : '',
+      source: rec ? rec.source : '',
+      organism: (rec && rec.organism) ? rec.organism : 'onbekend',
+      topology: rec ? rec.topology : 'linear',
+      molecule: rec ? rec.molecule : 'DNA',
+      division: rec ? rec.division : 'SYN',
+      date: '',
+      comments: gbExportComments(indices),
+      features: gbExportFeatures(indices)
+    });
+  }
+
+  function gbFileName(indices) {
+    var stam = (state.gb
+      ? (state.gb.record.version || state.gb.record.accession || state.gb.record.name)
+      : (state.name || 'target')).replace(/[^A-Za-z0-9_.-]/g, '_');
+    var deel = indices.length === 1 ? 'set' + (indices[0] + 1) : 'alle-sets';
+    return 'lampcrispr_' + stam + '_' + deel + '.gb';
+  }
+
+  function gbExport(indices, knop) {
+    if (!state.res || !state.res.length) return;
+    var tekst, naam;
+    try {
+      tekst = gbExportText(indices);
+      naam = gbFileName(indices);
+    } catch (err) {
+      knop.textContent = 'mislukt';
+      setTimeout(function () { knop.textContent = 'GenBank exporteren'; }, 1600);
+      return;
+    }
+    var blob = new Blob([tekst], { type: 'chemical/seq-na-genbank' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = naam;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    var oud = knop.dataset.gbLabel || knop.textContent;
+    knop.dataset.gbLabel = oud;
+    knop.textContent = 'gedownload';
+    clearTimeout(knop.gbTimer);
+    knop.gbTimer = setTimeout(function () { knop.textContent = oud; }, 1600);
+  }
+
   function copy(text, btn) {
     // Herhaald kopiëren mag de tijdelijke bevestiging niet als knopnaam bewaren.
     if (!btn.dataset.copyLabel) btn.dataset.copyLabel = btn.textContent;
@@ -2593,15 +3258,47 @@ details.cat > ul { margin: 0 0 8px; }
   $('form').addEventListener('submit', function (ev) { ev.preventDefault(); run(); });
   $('seq').addEventListener('input', function () {
     state.isDemo = false;
+    // Zodra de tekst afwijkt van wat wij schreven, kloppen de recordcoordinaten
+    // niet meer. Dan liever de koppeling loslaten dan een verkeerde positie
+    // in een export zetten.
+    if (gb.snapshot !== null && $('seq').value !== gb.snapshot) {
+      gbReset('De sequentie is aangepast. De koppeling met het GenBank-bestand ' +
+        'is losgelaten, omdat de posities in het record dan niet meer kloppen. ' +
+        'Importeer het bestand opnieuw om die koppeling terug te krijgen.');
+    }
     updateMeta();
   });
   $('btn-demo').addEventListener('click', function () {
+    gbReset('');
     $('seq').value = '>demo_target synthetisch testfragment 700 bp\n' + DEMO;
     state.isDemo = true;
     $('from').value = ''; $('to').value = '';
     updateMeta();
     run();
   });
+  $('btn-gb').addEventListener('click', function () { $('gb-file').click(); });
+  $('gb-file').addEventListener('change', function (ev) {
+    var f = ev.target.files && ev.target.files[0];
+    if (f) gbOpen(f);
+  });
+  $('gb-clear').addEventListener('click', function () {
+    gbReset('Het GenBank-bestand is losgekoppeld. De sequentie in het veld blijft staan.');
+  });
+  $('gb-record').addEventListener('change', function () {
+    gbSelectRecord(parseInt($('gb-record').value, 10) || 0);
+  });
+  document.querySelectorAll('input[name="gbmode"]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      if (!gbActive() && !gb.records.length) return;
+      gb.mode = radio.value;
+      gbApply();
+    });
+  });
+  $('gb-gene-search').addEventListener('input', function () {
+    gbFillGenes($('gb-gene-search').value);
+  });
+  $('gb-gene').addEventListener('change', gbApply);
+  $('gb-gene').addEventListener('dblclick', function () { gbApply(); run(); });
   $('btn-reset').addEventListener('click', function () { resetForm(); updateMeta(); showInputStatus(); });
   ['from', 'to'].forEach(function (id) { $(id).addEventListener('input', updateMeta); });
   $('form').addEventListener('input', showInputStatus);
