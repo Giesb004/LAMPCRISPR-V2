@@ -786,19 +786,7 @@ details.cat > ul { margin: 0 0 8px; }
           <div class="locations">
             <div class="location">
               <label>
-                <input type="radio" name="place" value="core" checked>
-                <strong>Core</strong>
-                <svg role="img" aria-label="De enkelstrengs verbinding tussen beide haarspelden" viewBox="-2 -2 136 38">
-                  <use href="#hairpins"/>
-                  <path d="M47 21Q66 29 85 21" fill="none" stroke="var(--c-cr)" stroke-width="4.5" stroke-linecap="round"/>
-                </svg>
-                <span>Buiten LF en LB</span>
-              </label>
-              <button type="button" class="infobtn" data-info="uitleg-core" aria-label="Uitleg Core" aria-expanded="false" aria-controls="uitleg-core" title="Uitleg Core">i</button>
-            </div>
-            <div class="location">
-              <label>
-                <input type="radio" name="place" value="loop-replace">
+                <input type="radio" name="place" value="loop-replace" checked>
                 <strong>Loop</strong>
                 <svg role="img" aria-label="Voorbeeld in één van de twee lussen" viewBox="-2 -2 136 38">
                   <use href="#hairpins"/>
@@ -808,15 +796,27 @@ details.cat > ul { margin: 0 0 8px; }
               </label>
               <button type="button" class="infobtn" data-info="uitleg-replace" aria-label="Uitleg Loop" aria-expanded="false" aria-controls="uitleg-replace" title="Uitleg Loop">i</button>
             </div>
+            <div class="location">
+              <label>
+                <input type="radio" name="place" value="core">
+                <strong>Core</strong>
+                <svg role="img" aria-label="De enkelstrengs verbinding tussen beide haarspelden" viewBox="-2 -2 136 38">
+                  <use href="#hairpins"/>
+                  <path d="M47 21Q66 29 85 21" fill="none" stroke="var(--c-cr)" stroke-width="4.5" stroke-linecap="round"/>
+                </svg>
+                <span>Buiten LF en LB</span>
+              </label>
+              <button type="button" class="infobtn" data-info="uitleg-core" aria-label="Uitleg Core" aria-expanded="false" aria-controls="uitleg-core" title="Uitleg Core">i</button>
+            </div>
           </div>
-          <div class="infotext" id="uitleg-core" hidden>De tool zoekt tussen F1c en B1c. Zo ligt het crRNA buiten de loopprimers LF en LB. De tool kan het ingestelde bereik van de core hiervoor aanpassen.</div>
           <div class="infotext" id="uitleg-replace" hidden>De tool zoekt in LoopF en LoopB. Per kandidaat zie je of er overlap is met LF of LB. Zijn beide groepen beschikbaar, dan kun je per groep één crRNA kiezen.</div>
+          <div class="infotext" id="uitleg-core" hidden>De tool zoekt tussen F1c en B1c. Zo ligt het crRNA buiten de loopprimers LF en LB. De tool kan het ingestelde bereik van de core hiervoor aanpassen.</div>
         </fieldset>
 
         <div class="row">
           <div>
             <label for="minsites">crRNA-opties per set (gewenst minimum)<button type="button" class="infobtn" data-info="uitleg-minsites" aria-expanded="false" aria-controls="uitleg-minsites" aria-label="Uitleg over het gewenste minimum" title="Uitleg over het gewenste minimum">i</button></label>
-            <input type="number" id="minsites" value="1" min="1" max="8" step="1" style="max-width:110px">
+            <input type="number" id="minsites" value="3" min="1" max="8" step="1" style="max-width:110px">
           </div>
         </div>
         <div class="infotext" id="uitleg-minsites" hidden>Wil je meer keuze binnen een set, dan kunnen er minder sets overblijven. Als geen set het minimum haalt, zie je hoeveel opties wel haalbaar zijn.</div>
@@ -3115,9 +3115,9 @@ details.cat > ul { margin: 0 0 8px; }
     applyEnzyme();
     put('top', 3);
     fillDefaults();
-    put('minsites', 1);
+    put('minsites', 3);
     put('relax', '1'); put('from', ''); put('to', ''); put('reactemp', 65);
-    document.querySelector('input[name="place"][value="core"]').checked = true;
+    document.querySelector('input[name="place"][value="loop-replace"]').checked = true;
     applyConditions();
     updateEnzNote();
   }
