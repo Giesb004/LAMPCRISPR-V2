@@ -94,11 +94,11 @@ test('De lengtetoelichting benoemt het maximum en volgt gewijzigde velden', () =
 test('Documentatie is doorzoekbaar op koppen, inhoud en gewone notatie van symbolen', () => {
   const topics = [...page.matchAll(/<details class="cat">([\s\S]*?)<\/details>/g)]
     .map(m => ({textContent: m[1].replace(/<[^>]*>/g, ''), querySelector: () => ({focus(){},scrollIntoView(){}})}));
-  assert.equal(topics.length,10);
+  assert.equal(topics.length,11);
   const elements = { manual:{querySelectorAll:()=>topics}, query:{}, docs:{}, matches:{} };
   const layout = read('layout.js');
   vm.runInNewContext(layout.slice(layout.indexOf("  const manual = get("),layout.indexOf("  return {showResults}")), {get:id=>elements[id]});
-  for (const value of ['FASTA','PAM','JSON','GC','deltaG','ΔG','Mg2','Aantal sets','specificiteit']) {
+  for (const value of ['FASTA','PAM','JSON','GC','deltaG','ΔG','Mg2','Aantal sets','specificiteit','GenBank','.gbff','join()']) {
     elements.query.value = value;
     elements.query.oninput();
     const first = topics.find(t=>!t.hidden);

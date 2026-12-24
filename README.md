@@ -598,6 +598,104 @@ De condities mag je vrij zetten: de Tm-vensters schuiven mee (zie hierboven).
 Met `--mg 8` lees je Tm's die bij de reactie zelf horen (F3 rond 65 °C in
 plaats van 55 °C) zonder dat er andere primers uit komen.
 
+## GenBank importeren en exporteren
+
+De tool leest `.gb`, `.gbk` en `.gbff` en schrijft een `.gb` terug. Alles
+gebeurt in de browser: er gaat geen bestand naar een server.
+
+### Twee grenzen, en waarom ze zo ver uit elkaar liggen
+
+| | grens | waar die vandaan komt |
+|---|---|---|
+| inlezen | 25 MB | lineair werk; een bestand van 30 MB wordt in 0,5 s ontleed |
+| doorrekenen | 8.000 nt | de zoeker combineert primerkandidaten en dat loopt hard op |
+
+Gemeten met de engine van deze versie, op een sequentie die ook echt sets
+oplevert (dus niet op willekeurige basen, want dan valt de combinatiestap weg
+en meet je het verkeerde):
+
+| lengte | tijd | geheugen |
+|---|---|---|
+| 1 kb | 2,1 s | 86 MB |
+| 2 kb | 3,8 s | 154 MB |
+| 5 kb | 8,2 s | 340 MB |
+| 8 kb | 12,7 s | 501 MB |
+| 12 kb | 19,9 s | 1328 MB |
+| 50 kb | — | loopt vast op 2 GB |
+
+Vandaar 8.000 nt: dat blijft onder een halve gigabyte en onder een kwart
+minuut. Boven 2.000 nt komt er een waarschuwing dat het merkbaar langer duurt.
+Deze grenzen gelden **alleen voor het GenBank-pad**; wie zelf een FASTA plakt
+houdt het gedrag dat de tool altijd al had.
+
+Een derde grens, 1.000.000 nt, bepaalt hoeveel er in het sequentieveld komt.
+`parseInput` draait bij elke toetsaanslag en kost ongeveer 56 ms per miljoen
+nt; daarboven wordt typen merkbaar traag. Bij een groter record laadt de tool
+alleen de gekozen regio en houdt het hele record in het geheugen.
+
+### Drie afspraken die de coördinaten kloppend houden
+
+1. **In het veld staat altijd de plus-streng**, ook bij een gen op de
+   min-streng. LAMP amplificeert dubbelstrengs DNA en de zoeker kiest zelf
+   welke kant F en B worden; omdraaien zou alleen de nummering onleesbaar
+   maken. De streng van het gen staat er als gegeven bij.
+2. **Bij een gen met `join()`** nemen we het hele bereik van het eerste tot het
+   laatste deel, niet de aaneengeplakte exonen: LAMP werkt op genomisch DNA,
+   niet op mRNA. De losse delen staan in het overzicht en op de kaart.
+3. **Wordt de sequentie met de hand aangepast**, dan laat de tool de koppeling
+   met het bestand los. Een positie die niet meer klopt is erger dan geen
+   positie.
+
+Het zoekbereik loopt via de bestaande velden **Van** en **Tot en met**; er komt
+geen tweede stel coördinaatvelden bij. Bij een gen vult de tool ze, bij
+*volledige sequentie* maakt hij ze leeg, bij *handmatig* laat hij staan wat jij
+erin zet.
+
+### Wat de tool niet raadt
+
+GenBank kent locatievormen die niet eenduidig naar één bereik op één streng
+vertalen: een verwijzing naar een ander record (`J00194.1:1..100`), een join
+over beide strengen, een positie tussen twee basen (`12^13`), een onzekere
+positie (`102.110`). Die worden **geteld en gemeld**, en blijven buiten de
+genlijst en buiten de export. Dat is een bewuste keuze: stilzwijgend iets
+aannemen zou een verkeerde primerpositie opleveren.
+
+### De export
+
+Het bestand bevat de **volledige** invoersequentie, niet alleen de
+doorgerekende regio, plus:
+
+* de oorspronkelijke annotaties, met hun eigen locatietekst, zodat `join()`,
+  `complement()` en partiële grenzen letterlijk behouden blijven (de lange
+  `/translation` laten we weg);
+* het doorgerekende gebied als `misc_feature`;
+* per set het amplicon en de core, elke primer als `primer_bind` met de juiste
+  streng, en het gekozen crRNA als `misc_binding` met PAM en protospacer.
+
+**FIP en BIP staan niet als één kenmerk in het bestand.** Ze bestaan uit twee
+delen op tegengestelde strengen en dat kan GenBank niet uitdrukken: een
+`join()` met gemengde strengen is precies de vorm die wij bij het inlezen
+weigeren. De delen staan los geannoteerd met een `/note` die zegt waar ze bij
+horen; de te bestellen oligo's staan voluit in het commentaarblok.
+
+De export hoort bij de **doorgerekende** invoer, niet bij wat er nu in het veld
+staat: `state.full` en `state.gb` worden in `onDone` vastgelegd. Wijzig je de
+invoer daarna, dan verschijnt de bestaande melding dat je de vorige berekening
+exporteert.
+
+### Compatibiliteit
+
+De LOCUS-regel volgt de kolomindeling die lezers afdwingen (naam op 13,
+lengte eindigend op 40, `bp` op 42-43, molecuultype op 48-54, topologie op
+56-63, divisie op 65-67, datum op 69-79). Wijkt die af, dan valt een lezer
+terug op alleen naam en lengte en gaat bijvoorbeeld de topologie verloren.
+
+Gecontroleerd met **Biopython 1.88** als onafhankelijke lezer: het bestand
+wordt zonder waarschuwing ingelezen, de topologie komt terug, en elke
+`primer_bind` en `misc_binding` levert bij `feature.extract()` exact de
+primersequentie op. SnapGene, Benchling, Geneious en ApE zijn **niet zelf
+getest** — die draaien hier niet.
+
 ## Waar komt het crRNA? Drie keuzes met elk een prijs
 
 Het crRNA moet ergens in het amplicon passen, en elke plek kost iets anders.

@@ -1,11 +1,12 @@
 // Alleen de vaste bestanden van deze GitHub Pages-map, ook bij meerdere apps op één domein.
 const base = new URL('./', self.location.href);
 const prefix = 'lampcrispr-v2:' + base.pathname + ':';
-const cacheName = prefix + '2';
+const cacheName = prefix + '3';
 const files = [
   './', 'manifest.webmanifest', 'mark.svg', 'install.js', 'install.css',
   'icons/app-192.png', 'icons/app-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
-  'workspace.css?v=uitleg', 'workspace.js?v=uitleg', 'layout.js', 'engine.js', 'worker.js'
+  'workspace.css?v=genbank', 'workspace.js?v=genbank', 'layout.js', 'engine.js',
+  'genbank.js', 'worker.js'
 ].map(path => new URL(path, base).href);
 const paths = new Map(files.map(file => [new URL(file).pathname, file]));
 paths.set(new URL('index.html', base).pathname, base.href);
