@@ -421,6 +421,7 @@
       dg_end5_max: -4.0,
       f2_to_f1: [55, 90], gap_f3_f2: [0, 60], amplicon: [120, 200],
       core: [0, 100], max_f3_b3: 300, loop_room_any: 0, dedupe_grid: 4,
+      near_dup_anchors: 5, near_dup_nt: 8,
       dnac_nM: 250.0, na_mM: 50.0, mg_mM: 0.0, dntp_mM: 0.0,
       /* De condities waarbij de Tm-vensters hierboven geijkt zijn; wijkt de
        * reactie hiervan af, dan schuiven de vensters mee (zie saltShift). */
@@ -1141,8 +1142,19 @@
    * want drie sets die 3 nt uit elkaar liggen en hetzelfde crRNA aanbieden
    * zijn geen drie keuzes. Blijven er te weinig over, dan wordt aangevuld met
    * de best scorende rest. */
-  function diversify(sets, limit, minSeparation, key) {
+  /* Delen deze twee sets zoveel ankers dat het hetzelfde ontwerp is? */
+  function nearDuplicate(a, b, anchors, nt) {
+    var x = anchorsOf(a), y = anchorsOf(b), gelijk = 0;
+    for (var i = 0; i < x.length; i++) {
+      if (Math.abs(x[i] - y[i]) <= nt) gelijk++;
+    }
+    return gelijk >= anchors;
+  }
+
+  function diversify(sets, limit, minSeparation, key, nearDupAnchors, nearDupNt) {
     minSeparation = minSeparation === undefined ? 0 : minSeparation;
+    nearDupAnchors = nearDupAnchors === undefined ? 5 : nearDupAnchors;
+    nearDupNt = nearDupNt === undefined ? 8 : nearDupNt;
     var kept = [], rest = [], gezien = new Set();
     for (var i = 0; i < sets.length; i++) {
       if (minSeparation) {
@@ -1159,6 +1171,20 @@
         var sl = key(sets[i]);
         if (gezien.has(sl)) { rest.push(sets[i]); continue; }
         gezien.add(sl);
+      }
+      /* De crRNA-regel hierboven kijkt alleen naar het beste crRNA. Een set
+       * met toevallig een plek extra kwam zo alsnog in de lijst, terwijl hij
+       * vijf van zijn zes primers deelde met de set erboven. De best
+       * scorende set kan hier nooit door afvallen. */
+      if (nearDupAnchors) {
+        var bijna = false;
+        for (var q = 0; q < kept.length; q++) {
+          if (nearDuplicate(sets[i], kept[q], nearDupAnchors, nearDupNt)) {
+            bijna = true;
+            break;
+          }
+        }
+        if (bijna) { rest.push(sets[i]); continue; }
       }
       kept.push(sets[i]);
       if (kept.length >= limit) return kept;
@@ -1739,7 +1765,9 @@
     // Uitdunnen op crRNA, niet op plek: de beste regio mag de lijst vullen,
     // maar drie sets met hetzelfde crRNA zijn geen drie keuzes.
     return { sets: diversify(pool, top, lampSt.min_separation,
-                             requireCrrna ? crrnaKey : null).slice(0, top),
+                             requireCrrna ? crrnaKey : null,
+                             lampSt.near_dup_anchors,
+                             lampSt.near_dup_nt).slice(0, top),
              gehaald: gehaald };
   }
 
