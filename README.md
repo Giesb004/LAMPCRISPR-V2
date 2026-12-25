@@ -82,11 +82,12 @@ straf = 0                                 binnen [p25, p75]
 ```
 
 Een score van 0 betekent dus: elk criterium binnen de band. Ter vergelijking,
-de 41 gepubliceerde sets scoren op deze schaal zelf mediaan 4,7 (p25 3,5,
-p75 7,6) — zie `validation/score_published.py`. Wat meedoet: Tm, lengte en GC
+de 41 gepubliceerde sets scoren op deze schaal zelf mediaan 6,3 (p25 4,2,
+p75 8,5) — zie `validation/score_published.py`. Wat meedoet: Tm, lengte en GC
 per primer, F2→F1c, de gaten naar F3/B3, de lusruimte, amplicon, F3–B3, core,
 dimeren en haarspelden. Gemiddeld over de gepubliceerde sets draagt geen
-enkele term meer dan 1,5 punt bij, dus geen enkel criterium domineert.
+enkele term meer dan 1,5 punt bij (`--per-term`: Tm is met 1,46 de hoogste),
+dus geen enkel criterium domineert.
 
 De banden komen uit een meting, niet uit een vuistregel.
 `validation/calibrate.py` rekent ze opnieuw uit en meldt het zodra de waarden
@@ -98,8 +99,9 @@ tekstrapport onder *waar de LAMP-score vandaan komt*, en in de JSON als
 `score_terms`. Die uitsplitsing wordt opnieuw uitgerekend in plaats van
 onthouden, zodat ze niet uit de pas kan lopen met de zoeker; een test bewaakt
 dat de som exact de score is. Op de demo bestaat de score van de tophit bij
-`core`-plaatsing voor 100 % uit één term: de core van 25 nt. Alle andere
-criteria vallen binnen de band.
+`core`-plaatsing (3,69) uit tien termen, waarvan het amplicon en de core met
+elk 1,00 de grootste zijn — samen 54 %. In een eerdere versie was dat één
+term; de score is sindsdien over meer criteria verdeeld.
 
 **Geen voorkeur voor het midden van een venster.** Een eerdere versie mikte
 per primer op het venstermidden met een straf van 1,0 per graad. Omdat de hele
@@ -115,9 +117,11 @@ rand.
 
 Standaardwaarden, grotendeels de Primer Explorer / Eiken-conventies:
 
-- Tm F1c/B1c 54–64 °C, F2/B2 en F3/B3 50–60 °C, LF/LB 53–62 °C — geijkt op
-  41 gepubliceerde sets bij 50 mM Na⁺ zonder Mg²⁺ (zie `validation/`); ze
-  horen bij een LAMP van 65 °C, zie Reactietemperatuur hieronder
+- Tm F1c/B1c 56–67 °C, F2/B2 52–64 °C, F3/B3 50–60 °C, LF/LB 54–63 °C —
+  geijkt op 41 gepubliceerde sets bij 50 mM Na⁺ zonder Mg²⁺ (zie
+  `validation/`); ze horen bij een LAMP van 65 °C, zie Reactietemperatuur
+  hieronder. Dit zijn de **harde** vensters; daarbinnen stuurt de score met
+  de banden uit *Hoe de sets gerangschikt worden*
 - lengte 18–25 nt (loop-primers 18–26). De bovengrens volgt de praktijk:
   23 % van de 302 gepubliceerde primers is langer dan 22 nt (F1c 14/41,
   LB 12/29), want op een AT-rijk target haal je het Tm-venster met 22 nt niet.
@@ -128,13 +132,13 @@ Standaardwaarden, grotendeels de Primer Explorer / Eiken-conventies:
   met humane achtergrond wel. 6 % van de 302 gepubliceerde primers is korter
   dan 18 nt, dus we zijn hier iets strenger dan de praktijk.
 - GC 30–70 %, geen homopolymeer langer dan 4 nt
-- 3'-eind dG37 (laatste 5 nt) ≤ −4,0 kcal/mol, dezelfde drempel als Primer
-  Explorer en de NEB-tool, **maar alleen op de primers waarvan het 3'-eind ook
+- 3'-eind dG over de **laatste 6 nt** (NEB's maat; we rekenden eerder over 5)
+  ≤ −4,0 kcal/mol, **maar alleen op de primers waarvan het 3'-eind ook
   echt verlengd wordt**: F3/B3, F2/B2 en LF/LB. Bij F1c/B1c ligt dat eind in
   FIP/BIP midden in het molecuul en gebeurt er nooit iets mee. De eis daar wél
   opleggen was de grootste bron van botsingen met de gepubliceerde praktijk:
   6 van de 41 sets, tegen 1 set op de einden die wel verlengd worden.
-- 5'-eind dG37 van **F1c/B1c** ≤ −4,0 kcal/mol — dat eind vormt in FIP/BIP de
+- 5'-eind dG van **F1c/B1c** ≤ −4,0 kcal/mol — dat eind vormt in FIP/BIP de
   lus, dus daar telt stabiliteit. Op 82 gepubliceerde F1c/B1c-primers haalt
   100 % die drempel en blijven alle 41 sets overeind.
 - F2 → F1c: 55–90 nt op onze meetlat (`F1.end − F2.start`). **Let op de
@@ -145,13 +149,24 @@ Standaardwaarden, grotendeels de Primer Explorer / Eiken-conventies:
   gepubliceerd p5–p95 59–85. De uitvoer laat per set beide getallen zien.
 - gat F3 → F2: 0–60 nt
 - F2 → B2 (amplicon): 120–200 nt; F3 → B3 ≤ 300 nt
-- core (F1c–B1c): minimaal PAM + **kortste** protospacer + 2 nt, en elk nt
-  daarboven kost 0,15 strafpunt — zie Plaatsing hieronder
+- core (F1c–B1c): hard venster 0–100 nt. Bij `core`-plaatsing wordt de
+  ondergrens opgetrokken naar PAM + **kortste** protospacer + 2 nt, zodat het
+  crRNA erin past. De score stuurt met een band: gratis tot 12 nt, één punt
+  op 28 (de langste core in de 41 gepubliceerde sets). Een eerdere versie
+  rekende hier 0,15 strafpunt per nt — zie Plaatsing hieronder
+
+Alle ΔG-waarden worden berekend **bij de ingestelde reactietemperatuur**
+(standaard 65 °C), niet bij de gangbare 37 °C. De drempel van −4,0 kcal/mol
+is een getal van 37 °C en schuift daarom mee: `dg_end_threshold()` rekent hem
+om met de gemiddelde entropie per stapeling. Zie *Dimeren en haarspelden*
+hieronder.
 
 Tm is nearest-neighbour met de SantaLucia (1998) unified parameters en de
 entropie-gebaseerde zoutcorrectie; getest tegen Biopython `Tm_NN`
 (`DNA_NN3`, `saltcorr=5`) en gelijk tot < 0,01 °C bij identieke condities.
-Standaard: 250 nM oligo, 50 mM Na⁺. Met `--mg` reken je Mg²⁺ mee via
+Standaard 50 mM Na⁺ en een basisconcentratie van 250 nM, die per rol wordt
+vermenigvuldigd volgens de werkconcentraties 8 : 2 : 1 — F3/B3 0,2 µM,
+LF/LB 0,4 µM, FIP/BIP 1,6 µM. Met `--mg` reken je Mg²⁺ mee via
 `[Na⁺]eq = [Na⁺] + 120·√([Mg²⁺] − [dNTP])`.
 
 **De Tm-vensters schuiven mee met de condities.** Ze zijn geijkt bij 250 nM,
@@ -181,16 +196,16 @@ sneller is.
 | NEB-specificatie | bij ons |
 |---|---|
 | F2–B2 **120–160 bp**; daarboven tot 8 min trager en minder gevoelig (fig. 4, 5) | **overgenomen** — `band_amplicon` was 145–164 uit de praktijk |
-| Loop-primer Tm **64–66 °C**, sneller en gevoeliger dan 60–66 (fig. 6, 7) | **overgenomen** — de praktijk zet ze lager; zie hieronder |
+| Loop-primer Tm **64–66 °C**, sneller en gevoeliger dan 60–66 (fig. 6, 7) | **niet overgenomen** — de 41 gepubliceerde sets zetten loop-primers juist onder de binnenste primers; onze loop-band is de inner-band min 1,8 °C. Zie hieronder |
 | ΔG van de einden ≤ −4 kcal/mol over de **laatste 6 nt** | **overgenomen** — we rekenden over 5 |
 | Hoogstens **3 G's of C's achter elkaar** aan het 3'-eind | **overgenomen** als strafterm (5 % van de gepubliceerde primers overtreedt het) |
-| F2–F3 gat: tool-standaard **0–60**, tekst noemt 40–60 optimum | **band uitgezet binnen 0–60** — zie hieronder |
+| F2–F3 gat: tool-standaard **0–60**, tekst noemt 40–60 optimum | **de praktijk gevolgd** — `band_gap_f` is (0, 12, 0, 19), de verdeling van de 41 sets. Zie hieronder |
 | Tm F1c/B1c 64–66, F2/B2 en F3/B3 59–61, bij 50 mM Na⁺ en 8 mM Mg²⁺ | zat er al in, als ladder plus absolute banden |
 | Concentraties 1,6 / 0,4 / 0,2 µM (8 : 2 : 1) | zat er al in, sinds de Tm per rol gerekend wordt |
-| Lengte 18–22 nt | **niet overgenomen** — 23 % van de 302 gepubliceerde primers is langer; onze band is 18–23 afhankelijk van de rol |
+| Lengte 18–22 nt | **niet overgenomen** — 23 % van de 302 gepubliceerde primers is langer. Onze vrije band hangt af van de rol: F3/B3 18–20, F2/B2 19–21, F1c/B1c 20–23, LF/LB 19–24 |
 | GC 40–60 % | **deels** — onze band is 42–57, maar het harde venster blijft 30–70 omdat de praktijk daar p5 33 heeft |
-| Hairpins met 3'-complementariteit zijn het gevaarlijke type (fig. 8–10) | **nog niet** — we wegen de sterkste haarspeld, niet waar hij zit |
-| Aantal structuren onder −3 en −4 kcal/mol bij 65 °C onderscheidt goede van slechte sets (fig. 10) | **nog niet** — we tellen de last per paar, niet het aantal |
+| Hairpins met 3'-complementariteit zijn het gevaarlijke type (fig. 8–10) | **overgenomen** — `hairpin_3p_dg()` zoekt de sterkste haarspeld waarvan de stam binnen 3 nt van het 3'-eind komt, en weegt met 0,75 tegen 0,25 voor de sterkste haarspeld waar dan ook |
+| Aantal structuren onder −3 en −4 kcal/mol bij 65 °C onderscheidt goede van slechte sets (fig. 10) | **overgenomen** — `hairpin_count()` en `dimer_count()` tellen alles onder −3,0 kcal/mol bij 65 °C. Banden op de 41 sets: haarspelden gratis tot 2 en één punt op 4, dimeeruitlijningen gratis tot 16 en één punt op 22 |
 | PAGE/HPLC voor FIP en BIP | labadvies, geen ontwerpparameter |
 
 ### Twee plekken waar de bronnen elkaar tegenspreken
@@ -199,14 +214,20 @@ sneller is.
 hun genen 8,8 tegen 13,8 minuten — en gevoeliger. Dat is dezelfde Tm als
 F1c/B1c. Onze 41 gepubliceerde sets zetten loop-primers juist *onder* de
 binnenste primers (LF mediaan 2,3 °C onder F1c). Hier wint de meting: de
-loop-band is nu de inner-band min 1,78 °C, het verschil dat volgt uit 0,4 µM
+loop-band is nu de inner-band min 1,8 °C, het verschil dat volgt uit 0,4 µM
 tegen 1,6 µM.
 
 **Het gat F3→F2.** NEB's tool-standaard is 0–60, maar hun tekst noemt 40–60 het
 optimum — zonder figuur, anders dan bij F2–B2. De gepubliceerde praktijk zit op
-mediaan 3 nt (p95 19). Een band op p25–p75 zou een gat van 40 met twee
-strafpunten belasten terwijl NEB dat optimaal noemt. Zolang geen meting dat
-beslecht, sturen we binnen 0–60 niet meer.
+mediaan 3 nt (p95 19).
+
+Een tijdlang stuurden we hier daarom niet meer binnen 0–60, met als redenering
+dat de bronnen elkaar tegenspraken. Dat was verkeerd, en `validation/audit.py`
+ving het: zonder rem liepen de gaten op tot mediaan 52 nt en kwam F3–B3 op
+mediaan 275 nt uit, tegen een gepubliceerde p95 van 235. Een verdeling met
+data wint van een bewering zonder figuur. De band staat nu op de praktijk —
+`band_gap_f` (0, 12, 0, 19) en `band_gap_b` (2, 12, 0, 20) — en `w_f3b3` is
+verhoogd naar 1,5.
 
 ## Waarom F1c en B1c de hoogste Tm hebben
 
@@ -410,7 +431,7 @@ Dat heeft drie gevolgen voor het ontwerp:
 
    Aan de F-kant is er een lichte neiging, aan de B-kant helemaal niets. Wat
    er wél staat als een huis is dat F3/B3 ruim onder F1c/B1c liggen — en dat
-   zit al in de aparte Tm-banden (outer 52,7–56,7 tegen inner 57,0–61,1). De
+   zit al in de aparte Tm-banden (outer 52,4–56,4 tegen inner 59,3–63,7). De
    volgorde waarin FIP en F3 aanhechten wordt in de praktijk door die factor 8
    in concentratie geregeld, niet door 0,9 °C.
 
@@ -457,7 +478,27 @@ wordt aangevuld met de best scorende rest.
 Dat is geen rangschikking op crRNA — de volgorde blijft puur de LAMP-score.
 Het bepaalt alleen wat als een eigen keuze telt.
 
-Wil je juist spreiding over het target, zet `min_separation` dan hoger.
+**En een tweede regel, want die crRNA-regel bleek niet genoeg.** Hij kijkt
+alleen naar het *beste* crRNA van een set. Een set die toevallig één
+crRNA-plek extra had kwam daardoor alsnog in de lijst terwijl hij vijf van
+zijn zes primers deelde met de set erboven: alleen de B2-helft van BIP lag
+3 nt verschoven. Het raster van 4 nt ving dat niet, omdat die 3 nt net over
+een vakgrens vielen. Daarom valt een set nu ook af als `near_dup_anchors`
+(5) van zijn zes ankers binnen `near_dup_nt` (8) van een al gekozen set
+liggen.
+
+Gemeten op acht targets deelt een bijna-duplicaat vijf of zes ankers en een
+echt alternatief nul of één; daartussen zit niets, dus de precieze drempel
+doet er niet toe. **De best scorende set kan hier nooit door afvallen**: er
+gaat niets aan vooraf om op te lijken. Nagemeten over twaalf combinaties van
+twee targets, drie crRNA-instellingen en beide plaatsingen levert set 1
+overal dezelfde zes oligo's op; alleen set 2 en 3 veranderen.
+
+Let op wat deze twee regels samen wél en niet garanderen. Ze zorgen voor een
+ander crRNA en een ander ontwerp, **niet voor een ander stuk DNA**. Twee
+getoonde sets kunnen nog steeds grotendeels hetzelfde amplicon beslaan. Wil
+je spreiding over het target, zet `min_separation` dan zelf hoger — dat is
+nog steeds de knop daarvoor.
 
 ## Loop-primers
 
@@ -544,7 +585,7 @@ Cas12b in één pot met de LAMP wil draaien, want die enzymen houden het boven
 
 **Afkoelen verruimt alleen naar beneden.** De fysische eis is dat primers
 *annealen* bij de reactietemperatuur, niet dat ze er precies op smelten: een
-primer met een Tm ruim boven de reactie anneal t prima, beter zelfs. Bij
+primer met een Tm ruim boven de reactie anneelt prima, beter zelfs. Bij
 `--reaction-temp 58` zakt daarom alleen de ondergrens mee (F3/B3 wordt 43–60 in
 plaats van 50–60) en blijft het optimum op de 65 °C-waarde staan. Zo blijven
 primers van normale lengte de voorkeur houden en dient de verruiming alleen als
@@ -839,12 +880,14 @@ Op het meegeleverde testfragment, met AapCas12b:
 
 | plaatsing | F2–B2 | F3–B3 | core | loop-primers |
 |-----------|-------|-------|------|--------------|
-| `core` | 156–196 bp | 213–264 bp | 25–31 bp | LF en LB bruikbaar |
-| `loop-replace` | **155–167 bp** | **213–246 bp** | 0 bp | één vervalt |
+| `core` | 161–184 bp | 212–226 bp | 25–41 nt | LF en LB bruikbaar |
+| `loop-replace` | **149–173 bp** | **199–219 bp** | 0–22 nt | kan er één kosten |
 
-(Vijf getoonde sets per plaatsing. De core-kolom is er bij gekomen omdat de
-core-straf precies daar ingrijpt: zonder die straf stond `core` hier op
-48–60 bp.)
+(Vijf getoonde sets per plaatsing, met AapCas12b. `loop-replace` haalt NEB's
+optimum van 120–160 bp voor F2–B2 dichter dan `core`, omdat de core daar niet
+hoeft te groeien. Dat het crRNA in een loop ligt kost niet altijd een
+loop-primer: alleen als het de primer daadwerkelijk overlapt. Op dit fragment
+houden beide plaatsingen LF en LB.)
 
 Een plek in een loop-regio telt alleen als conflict wanneer hij de
 loop-primer daadwerkelijk **overlapt**. Ligt het crRNA ernaast, dan kunnen
@@ -1109,8 +1152,8 @@ bacteriën, virussen, parasieten en schimmels.
 Met de oorspronkelijke criteria, overgenomen uit de Primer Explorer-conventie,
 voldeed **0 van de 41 sets**: de Tm-vensters lagen 4 à 5 °C te hoog voor de
 Tm-berekening hier, en het F2→F1c venster van 40–68 nt lag naast de praktijk
-(gepubliceerd p5–p95: 59–85 nt). Na herijking voldoet **25 van de 41**. Dat is
-bewust geen 41 — wat nu nog afvalt zijn vooral homopolymeren van vijf of meer
+(gepubliceerd p5–p95: 59–85 nt). Na herijking voldoet **20 van de 41**
+volledig (`validation/check_published.py`). Dat is bewust geen 41 — wat nu nog afvalt zijn vooral homopolymeren van vijf of meer
 dezelfde basen, en die hoef je bij een nieuw ontwerp niet te accepteren.
 
 Dat verschil van 4 à 5 °C is inmiddels verklaard, en het was een
@@ -1122,9 +1165,10 @@ onze vensters naar hun condities om, en hun doelwaarden liggen er midden in:
 
 | regio | ons venster | op PE-condities | PE's doel |
 |---|---|---|---|
-| F3/B3, F2/B2 | 50–60 | 57,7–67,7 | 59–61 |
-| F1c/B1c | 54–64 | 61,7–71,7 | 64–66 |
-| LF/LB | 53–62 | 60,7–69,7 | 64–66 |
+| F3/B3 | 50–60 | 57,7–67,7 | 59–61 |
+| F2/B2 | 52–64 | 59,7–71,7 | 59–61 |
+| F1c/B1c | 56–67 | 63,7–74,7 | 64–66 |
+| LF/LB | 54–63 | 61,7–70,7 | 64–66 |
 
 Hun vensters zijn alleen veel smaller: op hun eigen condities haalt maar
 27–41 % van de gepubliceerde primers die ±1 °C, tegen 96–100 % voor onze
