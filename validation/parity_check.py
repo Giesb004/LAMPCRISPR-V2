@@ -1,5 +1,10 @@
-import sys, json, re
-sys.path.insert(0, "/home/user/lampcrispr")
+import sys, json, re, pathlib
+
+# Paden relatief aan dit bestand, niet hard ingetypt. Dit script is uit V1
+# overgenomen met de paden van die repo erin, waardoor het de Python van het
+# ene project tegen de JavaScript van het andere hield.
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 from lampcrispr.design import Settings
 from lampcrispr import crispr as cr
 from lampcrispr.pipeline import run_with_notes
@@ -8,7 +13,7 @@ def laad(p):
     s = "".join(l.strip() for l in open(p) if not l.startswith(">")).upper()
     return re.sub(r"[^ACGT]", "", s)
 
-TARGETS = {"demo": "/home/user/lampcrispr/examples/demo_target.fasta",
+TARGETS = {"demo": str(ROOT / "examples" / "demo_target.fasta"),
            "malk": sys.argv[1]}
 GEVALLEN = [
     {"placement": "core"},
