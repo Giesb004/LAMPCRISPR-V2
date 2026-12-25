@@ -24,7 +24,19 @@ python3 -m lampcrispr --seq ACGT... --enzyme cas12a-tttv
 ```
 
 Geen dependencies buiten de standaardbibliotheek. Python 3.10+.
-Tests: `python3 tests/test_design.py` (of `python3 -m pytest -q`).
+
+Tests draaien in twee delen:
+
+```bash
+python3 -m pytest -q tests/     # 60 tests op de Python-engine
+node --test tests/*.cjs         # 54 tests op de webversie
+```
+
+`python3 -m pytest -q` zonder `tests/` pakt ook `test_integrity.py` mee. Die
+test bewaart SHA-256-hashes van goedgekeurde bestanden uit commit `34b2c1c`
+en faalt op `README.md`, omdat dit bestand sindsdien is bijgewerkt zonder dat
+de hashlijst is meegegaan. De engine-bestanden in die lijst kloppen wel; dat
+is de controle die ertoe doet.
 
 ## Wat er ontworpen wordt
 
@@ -701,7 +713,11 @@ getest** — die draaien hier niet.
 Het crRNA moet ergens in het amplicon passen, en elke plek kost iets anders.
 Kies met `--placement`.
 
-### `core` (standaard)
+### `core` (standaard in de CLI)
+
+> **Let op:** de webversie start sinds december 2026 op `loop-replace`, niet
+> op `core`. De Python-CLI staat nog wel op `--placement core`. De twee lopen
+> hier dus niet gelijk.
 
 Het crRNA ligt tussen F1c en B1c. Dat stuk wordt door geen enkele primer
 bezet, dus **LF en LB blijven allebei bruikbaar**. Het programma dwingt de
@@ -858,6 +874,11 @@ Twee derde tot vijf zesde van de sets overleeft `min_sites=1`, en de eerste
 bruikbare set staat vrijwel altijd op plek 1 of 2. Het filter kost je dus
 bijna geen LAMP-kwaliteit; pas vanaf 3 begint het te knijpen.
 
+**De webversie staat sinds december 2026 standaard op 3**, de CLI nog op 1
+(`--min-sites 1`). Dat is een bewuste keuze voor reserve boven scherpte: met 3
+in plaats van 1 schuift de beste set op het testfragment van 0,14 naar 0,57 en
+op MalK van 0,20 naar 0,32. Wil je de scherpste LAMP-set, zet hem dan op 1.
+
 Is het gevraagde aantal nergens haalbaar, dan zakt het programma terug naar
 het hoogste aantal dat ergens wél gehaald wordt, en meldt dat. Dat gebeurt
 binnen dezelfde zoekronde — de eis wordt na het scoren toegepast, niet
@@ -1005,6 +1026,25 @@ Op GitHub wordt dezelfde map door GitHub Pages geserveerd, ingesteld op
 Settings → Pages → Source "Deploy from a branch" → branch `main`, map
 `/docs`. Het bestand `docs/.nojekyll` zorgt dat Pages de bestanden
 ongemoeid doorgeeft in plaats van ze door Jekyll te halen.
+
+### Installeren als app, en offline werken
+
+`docs/manifest.webmanifest` en `docs/sw.js` maken van de pagina een PWA: je
+kunt hem installeren en daarna zonder internet gebruiken. De service worker
+kijkt eerst online of er een nieuwe versie is en valt pas op de lokale kopie
+terug als dat niet lukt, zodat je nooit vastzit aan een oude versie.
+
+Er wordt **niets van je werk bewaard** in die cache: geen sequenties, geen
+resultaten, geen geïmporteerde bestanden. Alleen de bestanden van de pagina
+zelf.
+
+**Wijzig je een bestand in `docs/`, hoog dan de cacheversie op** in `sw.js`
+(`const cacheName = prefix + '3'`) en, voor `workspace.js` en
+`workspace.css`, de `?v=`-sleutel in `index.html`. Zonder dat blijven
+geïnstalleerde kopieën de oude bestanden gebruiken.
+
+Importeren, rekenen en exporteren — GenBank inbegrepen — werken offline
+volledig; de tool praat sowieso met geen enkele server.
 
 ## De audit: alles meten in plaats van een document afvinken
 
@@ -1169,10 +1209,20 @@ allemaal een paar nt verschoven varianten van dezelfde plek zijn. Op het
 E. coli uidA-gen leverden 52 "sets" in werkelijkheid maar vier
 niet-overlappende amplicons op.
 
-Daarom telt een set pas als eigen optie als hij minstens `min_separation`
-(standaard 40 nt) verschoven ligt. Op uidA worden dat er 17 in plaats van 20,
-op het SARS-CoV-2 N-gen 9 en op het testfragment 8. Minder, maar het zijn er
-dan ook echt zoveel.
+Daar werd dit eerder op gestuurd met `min_separation`: een set telde pas als
+eigen optie als hij minstens 40 nt verschoven lag. Op uidA leverde dat er 17
+in plaats van 20 op, op het SARS-CoV-2 N-gen 9 en op het testfragment 8.
+
+**Die standaard is losgelaten: `min_separation` staat nu op 0.** Als een regio
+de beste is, mag hij de lijst vullen; zie *Welke sets krijg je te zien?*
+hierboven. In plaats daarvan dunt de pijplijn uit op het gekozen crRNA.
+
+Let op wat dat wel en niet garandeert. Uitdunnen op crRNA zorgt ervoor dat
+elke getoonde set een **ander crRNA** biedt, niet dat de sets op een **ander
+stuk DNA** liggen. Gemeten op het testfragment liggen set 1 en set 3 bij
+loop-plaatsing allebei op 201–400: 100 % overlap, met verschillende crRNA's.
+Op MalK is de grootste overlap 72 %. Wil je spreiding over het target, zet
+`min_separation` dan zelf hoger — dat is nog steeds de knop daarvoor.
 
 ## Wat dit programma níét doet
 
@@ -1239,6 +1289,8 @@ Belangrijk voordat je oligo's bestelt:
 ## Structuur
 
 ```
+lampcrispr/__init__.py  publieke namen van het pakket
+lampcrispr/__main__.py  maakt `python3 -m lampcrispr` mogelijk
 lampcrispr/thermo.py    nearest-neighbour Tm, GC, 3'-eind dG, revcomp
 lampcrispr/seqio.py     invoer opschonen (FASTA, RNA, regelnummers)
 lampcrispr/design.py    primerkandidaten, halve sets, complete LAMP-sets
@@ -1246,16 +1298,36 @@ lampcrispr/crispr.py    IUPAC-PAM-zoeker, enzympresets, regio-annotatie
 lampcrispr/pipeline.py  koppelt beide, herrangschikt, verruimt eisen
 lampcrispr/report.py    tekstrapport met kaartje, en JSON
 lampcrispr/cli.py       command line
+
+docs/index.html         webversie (zelfde criteria, in de browser)
+docs/engine.js          JS-port van het algoritme
+docs/genbank.js         GenBank lezen en schrijven (geen DOM, los te testen)
+docs/worker.js          draait het rekenwerk buiten de UI-thread
+docs/workspace.js       maakt tabbladen van de gerenderde setkaarten
+docs/workspace.css      opmaak van die presentatielaag
+docs/layout.js          zijkolom, focusmodus, zoeken in de documentatie
+docs/sw.js              service worker: offline gebruik en cacheversie
+docs/manifest.webmanifest   maakt de pagina installeerbaar als app
+docs/install.js, install.css  de installatieknop
+
 tests/test_design.py    controles op orientaties, coordinaten en PAM's
+tests/genbank.test.cjs        GenBank lezen en schrijven
+tests/genbank-export.test.cjs de export van de webpagina
+tests/export-selection.test.cjs  oligotabel en JSON
+tests/interface-copy.test.cjs    teksten en doorzoekbare documentatie
+tests/sequence-labels.test.cjs   labels op de sequentiekaart
+tests/pwa.test.cjs               manifest en service worker
+test_integrity.py       hashes van goedgekeurde bestanden
+
 validation/             toetsing aan 41 gepubliceerde primersets
 validation/calibrate.py       rekent de banden van de score opnieuw uit
 validation/score_published.py geeft de score aan gepubliceerde sets
 validation/audit.py           vergelijkt 165 maten met de praktijk
+validation/check_published.py mapt gepubliceerde sets op hun target
+validation/map_to_target.py   hulpstuk daarvoor
+validation/harvest.py         haalt sets uit publicaties
 validation/inverted_repeats.py omgekeerde herhalingen (diagnostisch)
 validation/parity_check.py    vergelijkt Python en JavaScript
-docs/index.html         webversie (zelfde criteria, in de browser)
-docs/engine.js          JS-port van het algoritme
-docs/worker.js          draait het rekenwerk buiten de UI-thread
 build_single.py         bouwt lampcrispr_single.py uit de losse modules
 ```
 
