@@ -274,7 +274,9 @@ def _run_once(seq: str, lamp_st: LampSettings, cr_st: cr.Settings, top: int,
     # Niet op plek maar op crRNA: de beste regio mag de lijst vullen, maar
     # drie sets die hetzelfde crRNA aanbieden zijn geen drie keuzes.
     uit = diversify(pool, top, lamp_st.min_separation,
-                    key=crrna_key if require_crrna else None)[:top]
+                    key=crrna_key if require_crrna else None,
+                    near_dup_anchors=lamp_st.near_dup_anchors,
+                    near_dup_nt=lamp_st.near_dup_nt)[:top]
     # De uitsplitsing van de score, zodat het getal navolgbaar is in plaats
     # van een orakel. Opnieuw uitgerekend, niet onthouden.
     for s in uit:

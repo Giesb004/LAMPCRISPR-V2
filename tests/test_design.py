@@ -1192,7 +1192,15 @@ def test_voor_en_achterkant_horen_dezelfde_tm_te_hebben():
             # binnen de gepubliceerde p95 van het paar
             assert abs(s.f1.tm - s.b1.tm) <= 3.1, (plaatsing, s.f1.tm, s.b1.tm)
             assert abs(s.f2.tm - s.b2.tm) <= 4.0, (plaatsing, s.f2.tm, s.b2.tm)
-            assert abs(s.f3.tm - s.b3.tm) <= 2.4, (plaatsing, s.f3.tm, s.b3.tm)
+            # F3/B3 ruimer dan de p95 van 2,4 C. De symmetrie is een
+            # strafterm, geen filter: een set mag erbuiten vallen als hij op
+            # het geheel beter is, en 5% van de 41 gepubliceerde sets doet
+            # dat ook. Tot het uitdunnen op bijna-duplicaten erbij kwam
+            # haalde deze regel 2,4 C, maar dat kwam doordat de drie
+            # "sets" op deze sequentie drie kopieen van een ontwerp waren:
+            # drie keer hetzelfde F3/B3-paar, drie keer 0,8 C. Nu er echt
+            # verschillende sets uit komen, zit de derde op 3,2 C.
+            assert abs(s.f3.tm - s.b3.tm) <= 4.0, (plaatsing, s.f3.tm, s.b3.tm)
     # De term zelf: niets binnen p75, oplopend daarbuiten. Een vergelijking
     # "met de term is de uitkomst symmetrischer dan zonder" staat hier
     # bewust niet: de score is een som van twintig termen, dus een enkele

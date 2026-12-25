@@ -228,6 +228,16 @@ class Settings:
     # lijst vullen; wie varianten op afstand wil, zet dit hoger. Bijna-gelijke
     # sets worden sowieso al weggedund door dedupe_grid hieronder.
     min_separation: int = 0
+    # Twee sets die zoveel van hun zes ankers binnen zoveel nt van elkaar
+    # hebben zijn hetzelfde ontwerp met een verschoven primer. Nodig omdat de
+    # crRNA-regel hieronder alleen naar het beste crRNA kijkt: een set met
+    # toevallig een plek extra kwam zo in de lijst terwijl alleen de B2-helft
+    # van BIP een paar nt verschoven lag. Gemeten op acht targets deelt een
+    # bijna-duplicaat vijf of zes ankers en een echt alternatief nul of een;
+    # daartussen zit niets, dus 4-van-6-binnen-8, 5-van-6-binnen-4 en
+    # 5-van-6-binnen-8 gaven overal dezelfde uitkomst.
+    near_dup_anchors: int = 5
+    near_dup_nt: int = 8
     # Drempels voor dimeren en hairpins, gemeten als p90 over 41 gepubliceerde
     # sets: daaronder zit 10% van wat aantoonbaar werkt. Melden, niet afkeuren.
     dimer_warn_dg: float = -12.0
@@ -982,9 +992,16 @@ def score_terms(s: "LampSet", st: Settings) -> dict[str, float]:
     return {k: round(v, 3) for k, v in uit.items() if round(v, 3)}
 
 
+def _near_duplicate(a: LampSet, b: LampSet, anchors: int, nt: int) -> bool:
+    """Delen deze twee sets zoveel ankers dat het hetzelfde ontwerp is?"""
+    gelijk = sum(1 for x, y in zip(_anchors(a), _anchors(b)) if abs(x - y) <= nt)
+    return gelijk >= anchors
+
+
 def diversify(sets: list[LampSet], limit: int,
               min_separation: int = 0,
-              key=None) -> list[LampSet]:
+              key=None, near_dup_anchors: int = 5,
+              near_dup_nt: int = 8) -> list[LampSet]:
     """Kies `limit` sets die elk een eigen keuze zijn.
 
     Twee regels, in deze volgorde:
@@ -997,6 +1014,12 @@ def diversify(sets: list[LampSet], limit: int,
       het gekozen crRNA mee. Zonder die regel leverde de beste regio drie
       sets op die 3 of 4 nt uit elkaar lagen en allemaal hetzelfde crRNA
       aanboden: formeel drie sets, in de praktijk een.
+    * bijna-duplicaten - die crRNA-regel kijkt alleen naar het beste crRNA van
+      een set, dus een set met toevallig een plek extra kwam alsnog in de
+      lijst terwijl hij vijf van zijn zes primers deelde met de set erboven.
+      Daarom valt een set ook af als `near_dup_anchors` van zijn zes ankers
+      binnen `near_dup_nt` van een al gekozen set liggen. De best scorende set
+      kan hier nooit door afvallen: er gaat niets aan vooraf om op te lijken.
 
     Blijven er zo te weinig over, dan wordt aangevuld met de best scorende
     rest: liever drie sets waarvan twee op elkaar lijken dan maar een.
@@ -1014,6 +1037,11 @@ def diversify(sets: list[LampSet], limit: int,
                 rest.append(s)
                 continue
             gezien.add(k)
+        if near_dup_anchors and any(
+                _near_duplicate(s, k, near_dup_anchors, near_dup_nt)
+                for k in kept):
+            rest.append(s)
+            continue
         kept.append(s)
         if len(kept) >= limit:
             return kept
